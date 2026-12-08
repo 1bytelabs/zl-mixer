@@ -1,0 +1,57 @@
+<Window x:Class="ZLMixer.AppsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:ZLMixer"
+        xmlns:loc="clr-namespace:ZLMixer.Localization"
+        Title="Apps" Width="520" Height="460" MinWidth="440" MinHeight="320"
+        Background="#0F151C" Foreground="#E6EDF3" FontFamily="Segoe UI" FontSize="13"
+        WindowStartupLocation="CenterOwner" AllowDrop="True" DragOver="Window_DragOver" Drop="Window_Drop">
+    <Window.Resources>
+        <!-- Linha tipo botão: ícone à esquerda, nome à direita, canal atual embaixo; borda roxa se for deste canal -->
+        <DataTemplate x:Key="AppRowTemplate">
+            <Border Height="56" CornerRadius="12" Margin="0,0,0,8" Background="#18212B" Cursor="Hand"
+                    BorderThickness="2" BorderBrush="{Binding Outline}"
+                    MouseLeftButtonUp="Row_Click" PreviewMouseLeftButtonDown="Row_Down" PreviewMouseMove="Row_Move">
+                <Grid Margin="12,0,16,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Width="34" Height="34" CornerRadius="17" Background="#1E2935" VerticalAlignment="Center">
+                        <Grid>
+                            <Image Source="{Binding Icon}" Width="22" Height="22" Stretch="Uniform"/>
+                            <TextBlock Text="{Binding Initial}" Visibility="{Binding InitialVisibility}" FontSize="15" FontWeight="SemiBold"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="14,0,0,0">
+                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="{Binding Where}" FontSize="11" Foreground="{Binding WhereBrush}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </Window.Resources>
+    <DockPanel Margin="18">
+        <TextBlock x:Name="Heading" DockPanel.Dock="Top" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,6"/>
+        <TextBlock x:Name="Hint" DockPanel.Dock="Top" Foreground="#8C9AAB" TextWrapping="Wrap" Margin="0,0,0,12"/>
+        <Button x:Name="AddBtn" DockPanel.Dock="Top" HorizontalAlignment="Left" Padding="14,6" Margin="0,0,0,12"
+                Background="#7C5CE0" Foreground="White" BorderThickness="0" Cursor="Hand" Click="AddBtn_Click"/>
+        <TextBlock x:Name="Empty" DockPanel.Dock="Top" Foreground="#8C9AAB" TextWrapping="Wrap"
+                   Margin="0,0,0,12" Visibility="Collapsed"/>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <!-- Seletor: programas tocando som agora que ainda não estão neste canal -->
+                <TextBlock x:Name="PickTitle" Foreground="#8C9AAB" FontWeight="SemiBold" Margin="0,0,0,8" Visibility="Collapsed"/>
+                <ItemsControl x:Name="Picker" Margin="0,0,6,0" Visibility="Collapsed"
+                              ItemTemplate="{StaticResource AppRowTemplate}"/>
+                <TextBlock x:Name="PickEmpty" Foreground="#8C9AAB" Margin="0,0,0,8" Visibility="Collapsed"/>
+
+                <TextBlock x:Name="ChannelTitle" Foreground="#8C9AAB" FontWeight="SemiBold" Margin="0,4,0,8"/>
+                <ItemsControl x:Name="Rounds" Margin="0,0,6,0"
+                              ItemTemplate="{StaticResource AppRowTemplate}"/>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

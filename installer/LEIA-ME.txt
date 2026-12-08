@@ -1,0 +1,30 @@
+ZL Mixer - LEIA-ME / README / LÉAME
+=====================================
+
+PORTAS USADAS (somente neste computador)
+----------------------------------------
+  127.0.0.1:3240  Servidor de canais USB/IP (Jogo, Chat, Mídia, Auxiliar, Live, Microfone)
+  127.0.0.1:3241  Feed local de áudio do Microfone e do Live para o servidor
+
+Ambas escutam apenas em 127.0.0.1 (loopback). Nenhuma porta fica exposta à rede.
+
+O instalador também instala o driver usbip-win2 (projeto aberto, versão 0.9.8.1),
+necessário para que os canais virtuais apareçam no Windows.
+
+-----------------------------------------------------------------------
+
+PORTS USED (this computer only)
+  127.0.0.1:3240  Channel server (USB/IP): Game, Chat, Media, Auxiliary, Live, Microphone
+  127.0.0.1:3241  Local audio feed for Microphone and Live to the server
+Both listen on loopback (127.0.0.1) only. No port is exposed to the network.
+The installer also installs the usbip-win2 driver (open source, version 0.9.8.1),
+required for the virtual channels to appear in Windows.
+
+-----------------------------------------------------------------------
+
+PUERTOS USADOS (solo en este equipo)
+  127.0.0.1:3240  Servidor de canales USB/IP (Juego, Chat, Medios, Auxiliar, Live, Micrófono)
+  127.0.0.1:3241  Feed local de audio de Micrófono y Live hacia el servidor
+Ambos escuchan solo en 127.0.0.1 (loopback). Ningún puerto queda expuesto a la red.
+El instalador también instala el controlador usbip-win2 (código abierto, versión 0.9.8.1),
+necesario para que los canales virtuales aparezcan en Windows.

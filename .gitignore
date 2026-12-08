@@ -1,0 +1,18 @@
+# Build e publicação
+bin/
+obj/
+publish/
+dist/
+.vs/
+*.user
+*.suo
+
+# Pastas de teste e protótipos (não fazem parte do programa)
+downloads/
+padrao-teste/
+tom-teste/
+usbip-prototipo/
+
+# Arquivos locais do Windows
+Thumbs.db
+desktop.ini
