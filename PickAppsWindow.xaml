@@ -1,0 +1,22 @@
+<Window x:Class="ZLMixer.PickAppsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:ZLMixer.Localization"
+        Title="{loc:T pick_title}" Width="460" Height="440" MinWidth="380" MinHeight="320"
+        Background="#0B1118" Foreground="#E6EDF3" FontFamily="Segoe UI" FontSize="13"
+        WindowStartupLocation="CenterOwner">
+    <DockPanel Margin="18">
+        <TextBlock DockPanel.Dock="Top" Text="{loc:T pick_head}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,4"/>
+        <TextBlock DockPanel.Dock="Top" Text="{loc:T pick_hint}" Foreground="#8C9AAB" TextWrapping="Wrap" Margin="0,0,0,12"/>
+
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="{loc:T btn_cancel}" Padding="16,5" Click="Cancel_Click"/>
+            <Button Content="{loc:T btn_add}" Padding="16,5" Margin="8,0,0,0" Background="#7C5CE0" BorderBrush="#9B82F5" Click="Ok_Click"/>
+        </StackPanel>
+
+        <TextBlock x:Name="Empty" DockPanel.Dock="Top" Foreground="#8C9AAB" Margin="0,0,0,8" Visibility="Collapsed"
+                   Text="{loc:T pick_empty}"/>
+
+        <ListBox x:Name="List" SelectionMode="Extended" DisplayMemberPath="Key" Background="#18212B" BorderBrush="#2A3644" Padding="6"/>
+    </DockPanel>
+</Window>
