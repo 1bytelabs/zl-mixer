@@ -8,6 +8,9 @@ public partial class App : Application
     [DllImport("winmm.dll")]
     private static extern uint timeBeginPeriod(uint uPeriod);
 
+    [DllImport("winmm.dll")]
+    private static extern uint timeEndPeriod(uint uPeriod);
+
     protected override void OnStartup(StartupEventArgs e)
     {
         // Resolução de 1 ms para o laço de mistura acompanhar o tempo real (padrão do Windows: ~15 ms).
@@ -21,6 +24,12 @@ public partial class App : Application
             return;
         }
         base.OnStartup(e);
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        timeEndPeriod(1);
+        base.OnExit(e);
     }
 
     /// <summary>Duplo clique em qualquer slider: volta ao valor padrão (100% nos faders, 0 nos ganhos do EQ).</summary>

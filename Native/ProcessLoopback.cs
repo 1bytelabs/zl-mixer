@@ -198,6 +198,20 @@ public sealed class ProcessCapture : IDisposable
 
     private void Run(TaskCompletionSource<Exception> ready)
     {
+        // Thread de áudio em tempo real (MMCSS "Pro Audio") durante toda a captura.
+        IntPtr mm = MmThread.Enter();
+        try
+        {
+            RunCore(ready);
+        }
+        finally
+        {
+            MmThread.Leave(mm);
+        }
+    }
+
+    private void RunCore(TaskCompletionSource<Exception> ready)
+    {
         IAudioClient client = null;
         IAudioCaptureClient capture = null;
         AutoResetEvent evt = null;
