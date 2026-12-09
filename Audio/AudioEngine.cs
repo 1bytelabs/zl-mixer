@@ -53,6 +53,8 @@ public sealed class AppChannel : IDisposable
     public bool Primed;    // true quando o buffer do programa já tem pré-carga
     public volatile bool ResetRequested;  // o misturador esvazia o buffer antes de voltar a tocar
     public long LastRestartMs;
+    public long WatchWindowStart;   // início da janela de 5 s usada pelo vigia de saúde
+    public long WatchStarvedBase;   // contador de faltas no início dessa janela
 
     public void Dispose() => Capture.Dispose();
 }
@@ -176,6 +178,8 @@ public sealed class AudioEngine : IDisposable
     private const int AppMaxSamples = Rate * 2 * 80 / 1000;        // acima de 80 ms, descarta até 30 ms
     private const long StallMs = 2000;          // programa tocando e sem pacotes por este tempo = captura parada
     private const long RestartCooldownMs = 3000; // intervalo mínimo entre duas recriações do mesmo programa
+    private const long WatchWindowMs = 5000;     // janela do vigia de saúde por programa
+    private const long WatchMaxStarves = 3;      // mais faltas que isso na janela = captura recriada
 
     private readonly object _sync = new();
     private readonly MixChannel[] _channels;
@@ -314,9 +318,20 @@ public sealed class AudioEngine : IDisposable
             bool dead = !app.Capture.IsAlive;
             bool stalled = playingNames.Contains(app.Name) &&
                            now - Volatile.Read(ref app.Capture.LastPacketMs) > StallMs;
-            if (!dead && !stalled) continue;
+
+            // Saúde: se o programa ficar sem áudio mais de 3 vezes em 5 s, recria a captura dele.
+            if (now - app.WatchWindowStart > WatchWindowMs)
+            {
+                app.WatchWindowStart = now;
+                app.WatchStarvedBase = Interlocked.Read(ref app.Starved);
+            }
+            bool unhealthy = Interlocked.Read(ref app.Starved) - app.WatchStarvedBase > WatchMaxStarves;
+
+            if (!dead && !stalled && !unhealthy) continue;
             if (now - app.LastRestartMs < RestartCooldownMs) continue;
             app.LastRestartMs = now;
+            app.WatchWindowStart = now;
+            app.WatchStarvedBase = Interlocked.Read(ref app.Starved);
             RestartCapture(app);
         }
     }
@@ -349,6 +364,19 @@ public sealed class AudioEngine : IDisposable
     }
 
     private void MixLoop()
+    {
+        IntPtr mm = ZLMixer.Native.MmThread.Enter();
+        try
+        {
+            MixLoopCore();
+        }
+        finally
+        {
+            ZLMixer.Native.MmThread.Leave(mm);
+        }
+    }
+
+    private void MixLoopCore()
     {
         var appBlock = new float[BlockFrames * 2];
         var chanBlock = new float[_channels.Length][];

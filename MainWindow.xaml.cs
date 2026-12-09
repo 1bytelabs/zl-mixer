@@ -34,6 +34,8 @@ public partial class MainWindow : Window
     private readonly Dictionary<string, int> _appChannels = new(StringComparer.OrdinalIgnoreCase);
     // Programas adicionados pela janela Apps: entram no canal ao abrir, mesmo sem som.
     private readonly HashSet<string> _pinned = new(StringComparer.OrdinalIgnoreCase);
+    // Caminho do executável de cada programa já visto, para o ícone aparecer com ele fechado.
+    private readonly Dictionary<string, string> _exePaths = new(StringComparer.OrdinalIgnoreCase);
     private readonly WinForms.ToolStripMenuItem _openItem;
     private readonly WinForms.ToolStripMenuItem _exitItem;
 
@@ -284,12 +286,13 @@ public partial class MainWindow : Window
     /// <summary>Lista de programas que estão tocando som agora (os botões da janela Apps).</summary>
     public IEnumerable<AppRow> PlayingApps => _rows;
 
-    private void AddRow(string name, int pid, int channel)
+    private void AddRow(string name, int pid, int channel, string exePath = null)
     {
-        var row = new AppRow(name, pid) { ChannelIndex = channel };
+        var row = new AppRow(name, pid, exePath) { ChannelIndex = channel };
         _appChannels[name] = channel;
+        if (!string.IsNullOrEmpty(row.ExePath)) _exePaths[name] = row.ExePath;
         _rows.Add(row);
-        if (_engine.IsRunning) row.Start(_engine);
+        if (_engine.IsRunning && pid > 0) row.Start(_engine);
     }
 
     /// <summary>
@@ -323,15 +326,21 @@ public partial class MainWindow : Window
             // Recria capturas paradas (programa tocando sem áudio, ou captura que morreu).
             _engine.CheckCaptures(new HashSet<string>(playing.Keys, StringComparer.OrdinalIgnoreCase));
 
-            // Programas adicionados pela janela Apps entram no canal ao abrir, mesmo sem som.
+            // Programas adicionados pela janela Apps ficam no canal sempre, aberto ou fechado.
             foreach (var name in _pinned.ToList())
             {
                 int pid = FindPid(name);
-                if (pid <= 0) continue;
+                int chan = _appChannels.TryGetValue(name, out int pc) ? pc : 0;
                 var existing = _rows.FirstOrDefault(r => r.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+                if (pid <= 0)
+                {
+                    // Fechado: mostra a linha com o ícone salvo, sem captura.
+                    if (existing == null) AddRow(name, 0, chan, _exePaths.GetValueOrDefault(name));
+                    continue;
+                }
                 if (existing == null)
                 {
-                    AddRow(name, pid, _appChannels.TryGetValue(name, out int pc) ? pc : 0);
+                    AddRow(name, pid, chan);
                 }
                 else if (existing.Pid != pid && !IsAlive(existing.Pid))
                 {
@@ -347,6 +356,8 @@ public partial class MainWindow : Window
             {
                 if (IsRunning(row.Name)) continue;
                 row.Stop(_engine);
+                // Programa fixado no canal continua na lista (ícone e canal), só que sem captura.
+                if (_pinned.Contains(row.Name)) continue;
                 _rows.Remove(row);
             }
             SyncChannels();
@@ -485,6 +496,7 @@ public partial class MainWindow : Window
         foreach (var a in s.Apps)
         {
             _appChannels[a.Name] = a.Channel;
+            if (!string.IsNullOrEmpty(a.ExePath)) _exePaths[a.Name] = a.ExePath;
             if (a.Pinned) _pinned.Add(a.Name);
         }
         ScanApps();
@@ -525,6 +537,7 @@ public partial class MainWindow : Window
                 Name = kv.Key,
                 Channel = kv.Value,
                 Pinned = _pinned.Contains(kv.Key),
+                ExePath = _exePaths.TryGetValue(kv.Key, out var exe) ? exe : "",
             }).ToList(),
         };
     }
@@ -809,11 +822,27 @@ public sealed class AppRow : INotifyPropertyChanged
     private AppChannel _app;
     private int _channelIndex;
 
-    public AppRow(string name, int pid)
+    public AppRow(string name, int pid, string exePath = null)
     {
         Name = name;
         Pid = pid;
-        Icon = LoadIcon(pid);
+        ExePath = pid > 0 ? (ExePathOf(pid) ?? exePath) : exePath;
+        Icon = LoadIcon(ExePath);
+    }
+
+    /// <summary>Caminho do executável (guardado para o ícone aparecer com o programa fechado).</summary>
+    public string ExePath { get; }
+
+    private static string ExePathOf(int pid)
+    {
+        try
+        {
+            return System.Diagnostics.Process.GetProcessById(pid).MainModule?.FileName;
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     /// <summary>Ícone do executável do programa; null quando não dá para ler (aí aparece a inicial).</summary>
@@ -821,11 +850,10 @@ public sealed class AppRow : INotifyPropertyChanged
     public string Initial => string.IsNullOrEmpty(Name) ? "?" : Name.Substring(0, 1).ToUpperInvariant();
     public Visibility InitialVisibility => Icon == null ? Visibility.Visible : Visibility.Collapsed;
 
-    private static ImageSource LoadIcon(int pid)
+    private static ImageSource LoadIcon(string path)
     {
         try
         {
-            string path = System.Diagnostics.Process.GetProcessById(pid).MainModule?.FileName;
             if (string.IsNullOrEmpty(path)) return null;
             using var icon = System.Drawing.Icon.ExtractAssociatedIcon(path);
             if (icon == null) return null;

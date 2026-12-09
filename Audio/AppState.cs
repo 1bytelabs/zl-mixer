@@ -31,6 +31,8 @@ public sealed class SavedApp
     public int Channel { get; set; }
     /// <summary>Adicionado pela janela Apps: volta ao canal ao abrir, mesmo sem som.</summary>
     public bool Pinned { get; set; }
+    /// <summary>Caminho do executável, para mostrar o ícone mesmo com o programa fechado.</summary>
+    public string ExePath { get; set; } = "";
 }
 
 /// <summary>Tudo que o usuário ajustou e precisa voltar na próxima abertura.</summary>
