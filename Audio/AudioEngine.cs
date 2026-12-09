@@ -43,13 +43,16 @@ public sealed class AppChannel : IDisposable
     public int Pid { get; }
     public string Name { get; }
     public RingBuffer Ring { get; }
-    public ProcessCapture Capture { get; }
+    /// <summary>Captura atual do processo (pode ser trocada quando a captura é recriada).</summary>
+    public ProcessCapture Capture { get; set; }
     public volatile float Gain = 1f;
     public volatile bool Muted;
     public volatile float Peak;
     public volatile int ChannelIndex;
     public long Starved;   // blocos de mistura em que o programa não tinha áudio suficiente
     public bool Primed;    // true quando o buffer do programa já tem pré-carga
+    public volatile bool ResetRequested;  // o misturador esvazia o buffer antes de voltar a tocar
+    public long LastRestartMs;
 
     public void Dispose() => Capture.Dispose();
 }
@@ -57,7 +60,7 @@ public sealed class AppChannel : IDisposable
 /// <summary>Uma saída física (fone ou caixas): dispositivo WASAPI alimentado por uma fila de mixagem.</summary>
 public sealed class OutputSink : IWaveProvider, IDisposable
 {
-    private const int PrimeMs = 60;
+    private const int PrimeMs = 30;
     private readonly object _lock = new();
     private readonly RingBuffer _ring;
     private readonly int _primeSamples;
@@ -164,10 +167,15 @@ public sealed class AudioEngine : IDisposable
     public const int AppChannelCount = 4;   // Jogo, Chat, Mídia, Auxiliar
     public const int MicIndex = 4;          // canal Microfone
     private const int BlockFrames = 480;   // 10 ms por bloco de mistura
-    private const int TargetMs = 60;   // colchão de saída (antes 150 ms: o áudio ficava atrasado em relação ao vídeo)
+    private const int TargetMs = 30;   // colchão de saída (60 ms antes; 150 ms no início, com atraso visível em vídeo)
     private const int PrimeSamples = Rate * 2 * 100 / 1000;        // 100 ms por programa
     private const int MaxAppSamples = Rate * 2 * 300 / 1000;       // acima de 300 ms, descarta
     private const int TargetAppSamples = Rate * 2 * 30 / 1000;     // captura dos apps: 30 ms (saída segue em 60 ms)
+    // Buffer dos programas: pré-carga curta e teto baixo, para o som não ficar atrasado em relação ao vídeo.
+    private const int AppPrimeSamples = Rate * 2 * 40 / 1000;      // pré-carga de 40 ms por programa
+    private const int AppMaxSamples = Rate * 2 * 80 / 1000;        // acima de 80 ms, descarta até 30 ms
+    private const long StallMs = 2000;          // programa tocando e sem pacotes por este tempo = captura parada
+    private const long RestartCooldownMs = 3000; // intervalo mínimo entre duas recriações do mesmo programa
 
     private readonly object _sync = new();
     private readonly MixChannel[] _channels;
@@ -293,6 +301,44 @@ public sealed class AudioEngine : IDisposable
         return app;
     }
 
+    /// <summary>
+    /// Recria a captura de programas que morreram, ou que estão tocando som e não entregam áudio
+    /// (ex.: depois de um longo silêncio). Chamado pela interface a cada scan (~1 s).
+    /// </summary>
+    public void CheckCaptures(ISet<string> playingNames)
+    {
+        if (!_running) return;
+        long now = Environment.TickCount64;
+        foreach (var app in Volatile.Read(ref _apps))
+        {
+            bool dead = !app.Capture.IsAlive;
+            bool stalled = playingNames.Contains(app.Name) &&
+                           now - Volatile.Read(ref app.Capture.LastPacketMs) > StallMs;
+            if (!dead && !stalled) continue;
+            if (now - app.LastRestartMs < RestartCooldownMs) continue;
+            app.LastRestartMs = now;
+            RestartCapture(app);
+        }
+    }
+
+    private void RestartCapture(AppChannel app)
+    {
+        // Para a captura antiga (a thread dela não escreve mais no buffer).
+        app.Capture.Dispose();
+        // Pede ao misturador para esvaziar o buffer antes de tocar de novo: sem isso sobra atraso antigo.
+        app.ResetRequested = true;
+        var fresh = new ProcessCapture(app.Pid, app.Ring, Rate);
+        app.Capture = fresh;
+        try
+        {
+            fresh.Start();
+        }
+        catch
+        {
+            // Falhou: LastError fica no programa e a próxima tentativa acontece após o intervalo.
+        }
+    }
+
     public void RemoveApp(AppChannel app)
     {
         lock (_sync)
@@ -340,18 +386,25 @@ public sealed class AudioEngine : IDisposable
         var apps = Volatile.Read(ref _apps);
         foreach (var app in apps)
         {
+            if (app.ResetRequested)
+            {
+                app.Ring.Clear();
+                app.Primed = false;
+                app.ResetRequested = false;
+            }
+
             // Pré-carga por programa: só contribui com 100 ms no buffer. Evita o corte
             // brusco do início da captura (que soava como estalo).
             if (!app.Primed)
             {
-                if (app.Ring.Count < PrimeSamples)
+                if (app.Ring.Count < AppPrimeSamples)
                 {
                     app.Peak *= 0.8f;
                     continue;
                 }
                 app.Primed = true;
             }
-            if (app.Ring.Count > MaxAppSamples)
+            if (app.Ring.Count > AppMaxSamples)
                 app.Ring.Discard(app.Ring.Count - TargetAppSamples);
 
             int got = app.Ring.Read(appBlock, 0, appBlock.Length);

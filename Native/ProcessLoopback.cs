@@ -159,6 +159,11 @@ public sealed class ProcessCapture : IDisposable
 
     public string LastError { get; private set; } = "";
     public long Packets;
+    /// <summary>Último instante (TickCount64) em que chegou um pacote de áudio. Usado para detectar captura parada.</summary>
+    public long LastPacketMs;
+
+    /// <summary>Thread de captura ainda rodando (falso se morreu com erro ou foi encerrada).</summary>
+    public bool IsAlive => _thread != null && _thread.IsAlive;
 
     public ProcessCapture(int pid, RingBuffer ring, int sampleRate)
     {
@@ -179,6 +184,7 @@ public sealed class ProcessCapture : IDisposable
             Priority = ThreadPriority.Highest
         };
         _thread.SetApartmentState(ApartmentState.MTA);
+        Volatile.Write(ref LastPacketMs, Environment.TickCount64);
         _thread.Start();
 
         Exception err = ready.Task.Result;
@@ -306,6 +312,7 @@ public sealed class ProcessCapture : IDisposable
                 _ring.Write(tmp, 0, count);
                 capture.ReleaseBuffer(n);
                 Interlocked.Increment(ref Packets);
+                Volatile.Write(ref LastPacketMs, Environment.TickCount64);
             }
         }
     }

@@ -320,6 +320,9 @@ public partial class MainWindow : Window
                 }
             }
 
+            // Recria capturas paradas (programa tocando sem áudio, ou captura que morreu).
+            _engine.CheckCaptures(new HashSet<string>(playing.Keys, StringComparer.OrdinalIgnoreCase));
+
             // Programas adicionados pela janela Apps entram no canal ao abrir, mesmo sem som.
             foreach (var name in _pinned.ToList())
             {
