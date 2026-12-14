@@ -609,10 +609,15 @@ public sealed class AudioEngine : IDisposable
         }
     }
 
+    // Processos do shell e do sistema nunca são programas de canal. O explorer.exe é o pai dos
+    // programas abertos pelo menu Iniciar: a captura da árvore dele pegaria o áudio de todos eles.
+    private static readonly string[] SystemNames =
+    {
+        "ZLMixer", "svchost", "audiodg", "usbip-prototipo",
+        "explorer", "ShellExperienceHost", "StartMenuExperienceHost", "SearchHost", "TextInputHost",
+    };
+
     internal static bool IsSystemOrOwn(string name) =>
-        name.Equals("ZLMixer", StringComparison.OrdinalIgnoreCase) ||
         name.StartsWith("ZL ", StringComparison.OrdinalIgnoreCase) ||
-        name.Equals("svchost", StringComparison.OrdinalIgnoreCase) ||
-        name.Equals("audiodg", StringComparison.OrdinalIgnoreCase) ||
-        name.Equals("usbip-prototipo", StringComparison.OrdinalIgnoreCase);
+        Array.Exists(SystemNames, s => s.Equals(name, StringComparison.OrdinalIgnoreCase));
 }

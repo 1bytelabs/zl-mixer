@@ -354,6 +354,13 @@ public partial class MainWindow : Window
             // O programa só sai do canal quando é fechado; ficar em silêncio não tira ele da lista.
             foreach (var row in _rows.ToList())
             {
+                // Processo de sistema que já estava na lista (ex.: explorer): sai, mesmo se estiver aberto.
+                if (AudioEngine.IsSystemOrOwn(row.Name))
+                {
+                    row.Stop(_engine);
+                    _rows.Remove(row);
+                    continue;
+                }
                 if (IsRunning(row.Name)) continue;
                 row.Stop(_engine);
                 // Programa fixado no canal continua na lista (ícone e canal), só que sem captura.
