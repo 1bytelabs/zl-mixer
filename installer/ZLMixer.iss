@@ -2,7 +2,7 @@
 ; Compilar: ISCC.exe ZLMixer.iss   (antes, rodar os dois "dotnet publish" para ..\publish)
 
 #define AppName "ZL Mixer"
-#define AppVersion "1.0.2"
+#define AppVersion "0.1.0"
 #define AppExe "ZLMixer.exe"
 #define DriverInstaller "USBip-0.9.8.1-x64.exe"
 

@@ -26,7 +26,7 @@ Gratuito e de código aberto, licença MIT.
 
 ## Instalação
 
-1. Baixe o `ZLMixer-Setup-1.0.2.exe` na página de [Releases](https://github.com/1bytelabs/zl-mixer/releases/latest).
+1. Baixe o `ZLMixer-Setup-0.1.0.exe` na página de [Releases](https://github.com/1bytelabs/zl-mixer/releases/latest).
 2. Execute o instalador e siga as telas. Ele instala o programa e o driver usbip-win2.
 3. Abra o ZL Mixer pelo atalho ou pelo menu Iniciar.
 

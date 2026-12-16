@@ -118,7 +118,7 @@ public partial class MainWindow : Window
         MicRow.Relabel();
     }
 
-    private void ShowFromTray()
+    internal void ShowFromTray()
     {
         Show();
         WindowState = WindowState.Normal;

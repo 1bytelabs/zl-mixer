@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Windows;
 
 namespace ZLMixer;
@@ -10,6 +11,10 @@ public partial class App : Application
 
     [DllImport("winmm.dll")]
     private static extern uint timeEndPeriod(uint uPeriod);
+
+    private const string InstanceName = "ZLMixer-SingleInstance";
+    private const string ShowEventName = "ZLMixer-ShowWindow";
+    private Mutex _instance;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -23,12 +28,50 @@ public partial class App : Application
             Shutdown();
             return;
         }
+
+        // Só uma instância do mixer por vez. Se já estiver aberto, a instância atual mostra a janela e esta sai.
+        _instance = new Mutex(true, InstanceName, out bool first);
+        if (!first)
+        {
+            try
+            {
+                using var show = EventWaitHandle.OpenExisting(ShowEventName);
+                show.Set();
+            }
+            catch
+            {
+                // A instância aberta ainda não criou o evento: nada a fazer além de sair.
+            }
+            Shutdown();
+            return;
+        }
+
+        StartShowListener();
         base.OnStartup(e);
+    }
+
+    /// <summary>Escuta o pedido de outra instância e traz a janela principal para frente.</summary>
+    private void StartShowListener()
+    {
+        var show = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
+        var listener = new Thread(() =>
+        {
+            while (show.WaitOne())
+            {
+                Dispatcher.BeginInvoke(() =>
+                {
+                    if (MainWindow is MainWindow main) main.ShowFromTray();
+                });
+            }
+        }) { IsBackground = true, Name = "ZLMixer show listener" };
+        listener.Start();
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
         timeEndPeriod(1);
+        _instance?.ReleaseMutex();
+        _instance?.Dispose();
         base.OnExit(e);
     }
 
