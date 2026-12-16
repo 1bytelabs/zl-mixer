@@ -12,11 +12,15 @@
             <Border Height="56" CornerRadius="12" Margin="0,0,0,8" Background="#18212B" Cursor="Hand"
                     BorderThickness="2" BorderBrush="{Binding Outline}"
                     MouseLeftButtonUp="Row_Click" PreviewMouseLeftButtonDown="Row_Down" PreviewMouseMove="Row_Move">
-                <Grid Margin="12,0,16,0">
+                <Grid Margin="12,0,10,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
+                    <Button Grid.Column="2" Width="26" Height="26" Content="✕" Cursor="Hand" VerticalAlignment="Center"
+                            Visibility="{Binding RemoveVisibility}" ToolTip="{Binding RemoveTooltip}"
+                            Click="Forget_Click" Background="Transparent" BorderThickness="0" Foreground="#8C9AAB" FontSize="12"/>
                     <Border Width="34" Height="34" CornerRadius="17" Background="#1E2935" VerticalAlignment="Center">
                         <Grid>
                             <Image Source="{Binding Icon}" Width="22" Height="22" Stretch="Uniform"/>

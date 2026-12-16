@@ -514,6 +514,9 @@ public partial class MainWindow : Window
     {
         foreach (var a in s.Apps)
         {
+            // Entradas salvas de processos de sistema/host (ex.: msedgewebview2) não são programas:
+            // ficam de fora, mesmo que tenham sido fixadas antes, e saem do arquivo no próximo salvamento.
+            if (AudioEngine.IsSystemOrOwn(a.Name)) continue;
             _appChannels[a.Name] = a.Channel;
             if (!string.IsNullOrEmpty(a.ExePath)) _exePaths[a.Name] = a.ExePath;
             if (a.Pinned) _pinned.Add(a.Name);
@@ -610,6 +613,18 @@ public partial class MainWindow : Window
         if (name == null || (sender as FrameworkElement)?.DataContext is not ChannelRow channel) return;
         PinApp(name, channel.Index);
         e.Handled = true;
+    }
+
+    /// <summary>Tira o programa do canal: ele deixa de ser lembrado e, quando tocar som, é detectado de novo normalmente (Jogo).</summary>
+    public void ForgetApp(string name)
+    {
+        _pinned.Remove(name);
+        _appChannels.Remove(name);
+        _exePaths.Remove(name);
+        var row = _rows.FirstOrDefault(r => r.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        if (row != null) row.ChannelIndex = 0;
+        SyncChannels();
+        StatusText.Text = Loc.T("apps_forgotten", name);
     }
 
     /// <summary>Coloca um programa aberto no canal, mesmo sem som: ele volta a este canal sempre que abrir.</summary>

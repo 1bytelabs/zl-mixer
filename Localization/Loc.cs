@@ -65,6 +65,8 @@ public sealed class Loc : INotifyPropertyChanged
         ["error_generic"] = new[] { "Erro: {0}", "Error: {0}", "Error: {0}" },
         ["no_new_apps"] = new[] { "Nenhum programa novo.", "No new programs.", "No hay programas nuevos." },
         ["apps_added"] = new[] { "{0} programa(s) em {1}.", "{0} program(s) in {1}.", "{0} programa(s) en {1}." },
+        ["apps_forget"] = new[] { "Remover do canal", "Remove from channel", "Quitar del canal" },
+        ["apps_forgotten"] = new[] { "{0} removido do canal. Ele volta ao Jogo quando tocar som.", "{0} removed from the channel. It goes back to Game when it plays sound.", "{0} quitado del canal. Vuelve a Juego cuando suene." },
         ["apps_moved"] = new[] { "Programas movidos para {0}.", "Programs moved to {0}.", "Programas movidos a {0}." },
         ["mixer_win_error"] = new[] { "Não foi possível abrir o Mixer do Windows: {0}", "Could not open Windows Mixer: {0}", "No se pudo abrir el Mezclador de Windows: {0}" },
         ["msg_jogo_off"] = new[] { "ZL Mixer - Jogo não está disponível: o servidor USB/IP está rodando?", "ZL Mixer - Game is not available: is the USB/IP server running?", "ZL Mixer - Juego no está disponible: ¿está en ejecución el servidor USB/IP?" },

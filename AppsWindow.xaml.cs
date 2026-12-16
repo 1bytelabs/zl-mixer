@@ -119,11 +119,30 @@ public partial class AppsWindow : Window
     /// <summary>Clique numa linha: programa de outro canal vai para cá; programa deste canal volta ao Jogo.</summary>
     private void Row_Click(object sender, MouseButtonEventArgs e)
     {
+        // Clique no botão ✕ não deve mover o programa; ele tem o próprio handler.
+        if (IsInside<System.Windows.Controls.Button>(e.OriginalSource as DependencyObject)) return;
         if (sender is not FrameworkElement fe || fe.DataContext is not AppButton button) return;
         int target = button.Row.ChannelIndex == _channel ? 0 : _channel;
         _owner.PinApp(button.Row.Name, target);
         _signature = "";
         Refresh();
+    }
+
+    /// <summary>Botão ✕: tira o programa deste canal (ele volta a ser detectado normalmente).</summary>
+    private void Forget_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement fe || fe.DataContext is not AppButton button) return;
+        _owner.ForgetApp(button.Row.Name);
+        _signature = "";
+        Refresh();
+        e.Handled = true;
+    }
+
+    private static bool IsInside<T>(DependencyObject start) where T : DependencyObject
+    {
+        for (var d = start; d != null; d = VisualTreeHelper.GetParent(d))
+            if (d is T) return true;
+        return false;
     }
 }
 
@@ -133,6 +152,7 @@ public sealed class AppButton
     public AppButton(AppRow row, bool here)
     {
         Row = row;
+        RemoveVisibility = here ? Visibility.Visible : Visibility.Collapsed;
         var color = here ? Color.FromRgb(0x7C, 0x5C, 0xE0) : Color.FromRgb(0x2A, 0x36, 0x44);
         Outline = new SolidColorBrush(color);
         Outline.Freeze();
@@ -149,6 +169,8 @@ public sealed class AppButton
     public Brush Outline { get; }
     public string Where { get; }
     public Brush WhereBrush { get; }
+    public Visibility RemoveVisibility { get; }
+    public string RemoveTooltip => Loc.T("apps_forget");
     public string Name => Row.Name;
     public ImageSource Icon => Row.Icon;
     public string Initial => Row.Initial;

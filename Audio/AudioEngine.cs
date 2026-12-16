@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
@@ -40,7 +41,8 @@ public sealed class AppChannel : IDisposable
         Capture = capture;
     }
 
-    public int Pid { get; }
+    public int Pid { get; set; }
+    public int ZeroTicks;           // verificações seguidas tocando com pico zero (redirecionamento)
     public string Name { get; }
     public RingBuffer Ring { get; }
     /// <summary>Captura atual do processo (pode ser trocada quando a captura é recriada).</summary>
@@ -327,6 +329,25 @@ public sealed class AudioEngine : IDisposable
             }
             bool unhealthy = Interlocked.Read(ref app.Starved) - app.WatchStarvedBase > WatchMaxStarves;
 
+            // Maior amplitude recebida desde a última verificação. Zero enquanto o programa toca = captura muda.
+            float peakNow = app.Capture.PeakRaw;
+            app.Capture.PeakRaw = 0;
+            bool playingNow = playingNames.Contains(app.Name);
+            app.ZeroTicks = playingNow && peakNow == 0f ? app.ZeroTicks + 1 : 0;
+
+            // Tocando, mas a captura só entrega zeros: refaz a captura no PID que realmente toca.
+            if (app.ZeroTicks >= 3 && SessionPid.TryGetValue(app.Name, out int sp) && sp > 0 &&
+                sp != app.Pid && now - app.LastRestartMs >= RestartCooldownMs)
+            {
+                app.Pid = sp;
+                app.ZeroTicks = 0;
+                app.LastRestartMs = now;
+                app.WatchWindowStart = now;
+                app.WatchStarvedBase = Interlocked.Read(ref app.Starved);
+                RestartCapture(app);
+                continue;
+            }
+
             if (!dead && !stalled && !unhealthy) continue;
             if (now - app.LastRestartMs < RestartCooldownMs) continue;
             app.LastRestartMs = now;
@@ -567,6 +588,9 @@ public sealed class AudioEngine : IDisposable
             .ToList();
     }
 
+    /// <summary>PID real da sessão que está tocando, por programa (pode ser um processo filho, ex.: áudio do WebView2).</summary>
+    public static readonly ConcurrentDictionary<string, int> SessionPid = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Lista programas com sessão de áudio na saída padrão, sem o próprio ZL Mixer.</summary>
     public static Dictionary<string, int> ListAudioApps()
     {
@@ -580,14 +604,27 @@ public sealed class AudioEngine : IDisposable
         {
             int pid = (int)sessions[i].GetProcessID;
             if (pid <= 0 || pid == Environment.ProcessId) continue;
+            int sessionPid = pid;
 
             string name;
             try { name = Process.GetProcessById(pid).ProcessName; }
             catch { continue; }
 
+            // Host de WebView2: o som e o nome/ícone são do app dono (o processo pai).
+            if (ZLMixer.Native.ProcessTree.IsHost(name))
+            {
+                var owner = ZLMixer.Native.ProcessTree.ResolveOwner(pid, name);
+                if (!IsSystemOrOwn(owner.Name))
+                {
+                    pid = owner.Pid;
+                    name = owner.Name;
+                }
+            }
+
             if (IsSystemOrOwn(name)) continue;
             // Só conta o programa que está tocando som agora (sessão ativa com pico acima de zero).
             if (!IsPlaying(sessions[i])) continue;
+            SessionPid[name] = sessionPid;
 
             if (!result.TryGetValue(name, out int existing) || pid < existing)
                 result[name] = pid;
@@ -615,9 +652,11 @@ public sealed class AudioEngine : IDisposable
     {
         "ZLMixer", "svchost", "audiodg", "usbip-prototipo",
         "explorer", "ShellExperienceHost", "StartMenuExperienceHost", "SearchHost", "TextInputHost",
+        // Host de WebView2 sem app dono encontrado: não é um programa, então não entra na lista.
+        "msedgewebview2",
     };
 
     internal static bool IsSystemOrOwn(string name) =>
-        name.StartsWith("ZL ", StringComparison.OrdinalIgnoreCase) ||
+        name.StartsWith("ZL Mixer", StringComparison.OrdinalIgnoreCase) ||
         Array.Exists(SystemNames, s => s.Equals(name, StringComparison.OrdinalIgnoreCase));
 }

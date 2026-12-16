@@ -1,18 +1,21 @@
 # ZL Mixer
 
-Mixer de áudio para Windows com canais por programa, no estilo dos mixers de streaming. Cada programa (jogo, chat, mídia, navegador etc.) vai para um canal, e cada canal tem volume, envio para as saídas, equalizador e predefinições próprias.
+Mixer de áudio para Windows com canais por programa, no estilo dos mixers de streaming. Cada programa (jogo, chat, mídia, navegador, editor de vídeo etc.) vai para um canal, e cada canal tem volume, envio para as saídas, equalizador e predefinições próprias.
 
 Gratuito e de código aberto, licença MIT.
 
 ## Recursos
 
 - **Canais por programa:** Jogo, Chat, Mídia, Auxiliar e Live, mais o Microfone.
-- **Apps detectados sozinhos:** um programa que começa a tocar som entra automaticamente no canal Jogo, ou no canal que você escolheu para ele antes.
-- **Adicionar programas abertos:** pela janela **Apps** de cada canal, você escolhe programas já abertos, mesmo que estejam em silêncio. Eles voltam ao canal escolhido sempre que forem abertos de novo.
-- **Arrastar entre canais:** arraste um programa para outro canal, e o destino vira o canal dele.
-- **Saídas:** duas saídas físicas (Saída 1 e Saída 2), com troca de dispositivo sem reiniciar o mixer.
+- **Programas detectados sozinhos:** quando um programa começa a tocar som, ele entra automaticamente no canal Jogo, ou no canal que você já escolheu para ele.
+- **Adicionar programas abertos:** em cada canal, o botão **+ Adicionar** lista os programas abertos, mesmo que estejam em silêncio. O programa escolhido fica vinculado a esse canal e volta a ele sempre que for aberto de novo, inclusive depois de reiniciar o computador.
+- **Remover do canal:** o botão ✕ tira o programa do canal. Ele deixa de ser lembrado e, quando tocar som de novo, volta a ser detectado normalmente.
+- **Arrastar entre canais:** arraste o programa de um canal para outro, ou da janela Apps para um canal. O destino vira o canal dele.
+- **Apps que usam WebView2:** programas feitos com WebView2 (como o ZL Cut) aparecem com o próprio nome e ícone, e não como `msedgewebview2`.
+- **Saídas:** duas saídas físicas (Saída 1 e Saída 2), com troca de dispositivo sem reiniciar o mixer, e saída de Live para transmissão.
 - **Equalizador de 5 bandas** por canal, com predefinições salvas e predefinições de microfone prontas.
 - **Redução de ruído com IA (RNNoise)** no microfone, com intensidade ajustável.
+- **Reiniciar mixer:** botão na janela principal que recria o motor de áudio sem fechar o programa.
 - **Inicialização com o Windows** (opcional) e ícone na bandeja do sistema.
 - **Idiomas:** português, inglês e espanhol.
 
@@ -23,11 +26,28 @@ Gratuito e de código aberto, licença MIT.
 
 ## Instalação
 
-1. Baixe o `ZLMixer-Setup-1.0.0.exe` na página de [Releases](https://github.com/1bytelabs/zl-mixer/releases/latest).
+1. Baixe o `ZLMixer-Setup-1.0.2.exe` na página de [Releases](https://github.com/1bytelabs/zl-mixer/releases/latest).
 2. Execute o instalador e siga as telas. Ele instala o programa e o driver usbip-win2.
 3. Abra o ZL Mixer pelo atalho ou pelo menu Iniciar.
 
+Para atualizar, execute o instalador da versão nova por cima da anterior. Suas configurações e vínculos são mantidos.
+
 O Windows pode mostrar um aviso de editor desconhecido, porque o instalador não tem assinatura digital. Confira a origem do arquivo antes de executar.
+
+## Como usar
+
+1. Abra o programa que vai tocar som (um jogo, navegador, editor de vídeo etc.). Quando ele tocar, aparece no canal Jogo.
+2. Para mudar o canal, arraste o programa para outro canal, ou clique no canal e use **+ Adicionar**.
+3. Para tirar um programa do canal, clique no ✕ dele na janela do canal.
+4. Se o som parar de sair por algum motivo, use o botão **Reiniciar mixer** na janela principal.
+
+## Problemas conhecidos
+
+- **Programas da Microsoft Store (apps PWA):** um app instalado como PWA roda dentro do navegador, então o mixer pode mostrar o navegador em vez do app.
+- **Programas com janela em outro processo:** alguns programas podem não aparecer em **+ Adicionar** se a janela pertence a outro processo.
+- **Atraso no primeiro som:** em alguns casos, o primeiro som depois de um programa começar a tocar pode demorar alguns segundos para sair pelo mixer, enquanto o mixer identifica a fonte.
+
+Se você encontrar outro problema, abra uma [issue](https://github.com/1bytelabs/zl-mixer/issues) descrevendo o programa e o que aconteceu.
 
 ## Portas usadas
 
@@ -35,6 +55,19 @@ Apenas no próprio computador (loopback), sem exposição à rede:
 
 - `127.0.0.1:3240`: servidor de canais USB/IP.
 - `127.0.0.1:3241`: feed local de áudio do microfone e do Live.
+
+## Dados salvos
+
+Tudo fica em `%LOCALAPPDATA%\ZLMixer`:
+
+- `state.json`: canais, ganhos, envios, equalizador, saídas, microfone e vínculos dos programas.
+- `eq-presets.json`: predefinições de equalizador.
+
+Para restaurar as configurações de fábrica, feche o programa e abra com o argumento `--restore-default`.
+
+## Desinstalar
+
+Use **Configurações > Aplicativos** do Windows, ou o atalho de desinstalação no menu Iniciar. A desinstalação remove o programa e o driver usbip-win2 instalado por ele.
 
 ## Compilar a partir do código
 

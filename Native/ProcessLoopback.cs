@@ -162,6 +162,9 @@ public sealed class ProcessCapture : IDisposable
     /// <summary>Último instante (TickCount64) em que chegou um pacote de áudio. Usado para detectar captura parada.</summary>
     public long LastPacketMs;
 
+    /// <summary>Maior amplitude recebida desde a última leitura do mixer.</summary>
+    public float PeakRaw;
+
     /// <summary>Thread de captura ainda rodando (falso se morreu com erro ou foi encerrada).</summary>
     public bool IsAlive => _thread != null && _thread.IsAlive;
 
@@ -328,6 +331,15 @@ public sealed class ProcessCapture : IDisposable
                     Array.Clear(tmp, 0, count);
                 else
                     Marshal.Copy(data, tmp, 0, count);
+
+                // Maior amplitude desde a última verificação: usada para detectar captura muda (não altera o áudio).
+                float peak = PeakRaw;
+                for (int i = 0; i < count; i++)
+                {
+                    float a = tmp[i] < 0 ? -tmp[i] : tmp[i];
+                    if (a > peak) peak = a;
+                }
+                PeakRaw = peak;
 
                 _ring.Write(tmp, 0, count);
                 capture.ReleaseBuffer(n);
