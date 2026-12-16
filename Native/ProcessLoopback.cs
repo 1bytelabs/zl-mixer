@@ -187,6 +187,12 @@ public sealed class ProcessCapture : IDisposable
         Volatile.Write(ref LastPacketMs, Environment.TickCount64);
         _thread.Start();
 
+        // Sem espera infinita: a interface não pode ficar presa se a captura do programa não responder.
+        if (!ready.Task.Wait(4000))
+        {
+            _running = false;
+            throw new TimeoutException("A captura do programa não respondeu a tempo.");
+        }
         Exception err = ready.Task.Result;
         if (err != null)
         {
@@ -345,6 +351,7 @@ public sealed class ProcessCapture : IDisposable
     public void Dispose()
     {
         _running = false;
-        _thread?.Join(2000);
+        // Espera curta: a thread sai em até ~200 ms; se estiver presa, não congela a interface.
+        _thread?.Join(600);
     }
 }

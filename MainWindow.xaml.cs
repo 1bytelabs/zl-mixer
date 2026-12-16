@@ -198,12 +198,24 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Reinicia o motor com as configurações atuais (útil quando o áudio trava).</summary>
+    private bool _restarting;
+
     private void RestartMixer()
     {
-        foreach (var row in _rows) row.Stop(_engine);
-        _engine.Stop();
-        DefaultOutput.Restore();
-        StartMixer();
+        // Clique repetido enquanto um reinício já está em andamento não faz nada.
+        if (_restarting) return;
+        _restarting = true;
+        try
+        {
+            foreach (var row in _rows) row.Stop(_engine);
+            _engine.Stop();
+            DefaultOutput.Restore();
+            StartMixer();
+        }
+        finally
+        {
+            _restarting = false;
+        }
     }
 
     private void RestartMixer_Click(object sender, RoutedEventArgs e)

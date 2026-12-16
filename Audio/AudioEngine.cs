@@ -254,7 +254,7 @@ public sealed class AudioEngine : IDisposable
         {
             if (!_running) return;
             _running = false;
-            _thread?.Join(1000);
+            _thread?.Join(600);
             foreach (var a in _apps) a.Capture.Dispose();
             _apps = Array.Empty<AppChannel>();
             _fone?.Dispose();
