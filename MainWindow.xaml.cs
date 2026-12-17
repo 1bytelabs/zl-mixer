@@ -884,11 +884,55 @@ public sealed class AppRow : INotifyPropertyChanged
     public string Initial => string.IsNullOrEmpty(Name) ? "?" : Name.Substring(0, 1).ToUpperInvariant();
     public Visibility InitialVisibility => Icon == null ? Visibility.Visible : Visibility.Collapsed;
 
+    /// <summary>
+    /// Apps da Microsoft Store: o logo oficial fica no pacote (AppxManifest.xml), e não no .exe.
+    /// </summary>
+    private static ImageSource LoadPackageLogo(string exePath)
+    {
+        try
+        {
+            var dir = System.IO.Path.GetDirectoryName(exePath);
+            var manifest = System.IO.Path.Combine(dir ?? "", "AppxManifest.xml");
+            if (!System.IO.File.Exists(manifest)) return null;
+
+            var logoRel = System.Xml.Linq.XDocument.Load(manifest).Descendants()
+                .FirstOrDefault(e => e.Name.LocalName == "Logo")?.Value;
+            if (string.IsNullOrWhiteSpace(logoRel)) return null;
+
+            // O manifesto aponta para o arquivo base (ex.: Assets\StoreLogo.png); as escalas ficam como StoreLogo.scale-200.png.
+            var basePath = System.IO.Path.Combine(dir, logoRel);
+            var candidates = System.IO.Directory.GetFiles(System.IO.Path.GetDirectoryName(basePath) ?? "",
+                System.IO.Path.GetFileNameWithoutExtension(basePath) + "*.png");
+            var file = candidates.FirstOrDefault(f => f.Contains("scale-200"))
+                       ?? candidates.FirstOrDefault()
+                       ?? (System.IO.File.Exists(basePath) ? basePath : null);
+            if (file == null) return null;
+
+            var bmp = new System.Windows.Media.Imaging.BitmapImage();
+            bmp.BeginInit();
+            bmp.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+            bmp.DecodePixelWidth = 64;
+            bmp.UriSource = new Uri(file);
+            bmp.EndInit();
+            bmp.Freeze();
+            return bmp;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
     private static ImageSource LoadIcon(string path)
     {
         try
         {
             if (string.IsNullOrEmpty(path)) return null;
+            if (path.Contains("WindowsApps", StringComparison.OrdinalIgnoreCase))
+            {
+                var logo = LoadPackageLogo(path);
+                if (logo != null) return logo;
+            }
             using var icon = System.Drawing.Icon.ExtractAssociatedIcon(path);
             if (icon == null) return null;
             var src = System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(
