@@ -105,6 +105,8 @@ public sealed class Loc : INotifyPropertyChanged
         ["preset_new"] = new[] { "+ Novo preset", "+ New preset", "+ Nuevo preset" },
         ["btn_about"] = new[] { "Sobre", "About", "Acerca de" },
         ["btn_restart"] = new[] { "Reiniciar mixer", "Restart mixer", "Reiniciar mezclador" },
+        ["btn_default_fix"] = new[] { "Voltar ao padrão ZL", "Back to ZL default", "Volver al predeterminado ZL" },
+        ["default_notice"] = new[] { "O Windows trocou o padrão. Saída: {0} · Entrada: {1}", "Windows changed the default. Output: {0} · Input: {1}", "Windows cambió el predeterminado. Salida: {0} · Entrada: {1}" },
         ["mixer_running"] = new[] { "● Mixer ligado", "● Mixer on", "● Mezclador encendido" },
         ["noise_label"] = new[] { "Ruído IA", "AI noise", "Ruido IA" },
         ["about_title"] = new[] { "Sobre o ZL Mixer", "About ZL Mixer", "Acerca de ZL Mixer" },

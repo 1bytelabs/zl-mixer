@@ -151,6 +151,13 @@
                 </StackPanel>
             </Grid>
             <TextBlock x:Name="StatusText" Margin="2,10,0,0" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Text="{loc:T status_ready}"/>
+            <!-- Aviso: o Windows trocou o padrão (saída ou entrada) com o mixer ligado -->
+            <Border x:Name="DefaultBanner" Visibility="Collapsed" Background="{StaticResource PanelAltBrush}" CornerRadius="8" Padding="12,8" Margin="0,10,0,0">
+                <DockPanel>
+                    <Button x:Name="DefaultFixBtn" DockPanel.Dock="Right" Content="{loc:T btn_default_fix}" Margin="12,0,0,0" Click="DefaultFix_Click"/>
+                    <TextBlock x:Name="DefaultBannerText" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                </DockPanel>
+            </Border>
         </StackPanel>
 
         <!-- Tabela: canais x saídas (com rolagem, para o Microfone nunca ficar escondido) -->

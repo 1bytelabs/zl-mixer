@@ -48,6 +48,13 @@ public partial class App : Application
 
         StartShowListener();
         base.OnStartup(e);
+
+        // A janela é criada aqui, e não por StartupUri: o WPF cria a janela do StartupUri MESMO depois de
+        // Shutdown(). A segunda instância construiria a janela principal antes de sair, e o construtor devolve
+        // a saída padrão do Windows para a placa de som por baixo do mixer que já está rodando (som dobrado).
+        var main = new MainWindow();
+        MainWindow = main;
+        main.Show();
     }
 
     /// <summary>Escuta o pedido de outra instância e traz a janela principal para frente.</summary>

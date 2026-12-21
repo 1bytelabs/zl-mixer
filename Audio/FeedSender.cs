@@ -80,6 +80,10 @@ public sealed class FeedSender : IDisposable
                 for (int id = 0; id < _rings.Length; id++)
                 {
                     var r = _rings[id];
+                    // Sem controle de velocidade aqui, de propósito: este lado puxa o áudio assim que ele chega
+                    // (a fila nunca chega ao alvo), então um controle ficaria preso no limite e cortaria
+                    // alguns quadros a cada bloco, um estalo ~100 vezes por segundo. O mixer escreve com relógio
+                    // exato e o servidor consome pelo mesmo relógio do Windows: não há deriva a compensar.
                     if (r.Count < ChunkSamples) continue;
                     r.Read(samples, 0, ChunkSamples);
                     ToPcm(samples, pcm);

@@ -51,6 +51,8 @@ public sealed class AppChannel : IDisposable
     public volatile bool Muted;
     public volatile float Peak;
     public volatile int ChannelIndex;
+    /// <summary>Controle de velocidade da leitura: absorve a diferença entre o relógio da captura e o do mixer.</summary>
+    public Resampler Rs { get; } = new();
     public long Starved;   // blocos de mistura em que o programa não tinha áudio suficiente
     public bool Primed;    // true quando o buffer do programa já tem pré-carga
     public volatile bool ResetRequested;  // o misturador esvazia o buffer antes de voltar a tocar
@@ -98,12 +100,31 @@ public sealed class OutputSink : IWaveProvider, IDisposable
     public long Underruns;
     public WaveFormat WaveFormat => _format;
 
-    public int Fill => _ring.Count;
+    // Nível real do buffer: o que está na fila mais o que o controle de velocidade já retirou dela.
+    public int Fill => _ring.Count + _rs.PendingSamples;
 
     /// <summary>Recebe amostras estéreo da mixagem.</summary>
     public void Push(float[] stereo, int count)
     {
         _ring.Write(stereo, 0, count);
+    }
+
+    // Controle de velocidade da saída (ver Resampler): mantém a fila perto do alvo.
+    private readonly Resampler _rs = new();
+
+    /// <summary>
+    /// Saída parada (dispositivo suspenso ou removido): a fila velha não pode voltar como atraso quando
+    /// o dispositivo retomar. Só age em situação anormal (fila muito acima do alvo).
+    /// </summary>
+    public void TrimIfStalled(int maxSamples)
+    {
+        if (Fill <= maxSamples) return;
+        lock (_lock)
+        {
+            _ring.Clear();
+            _rs.Reset();
+            _primed = false;
+        }
     }
 
     public int Read(byte[] buffer, int offset, int count)
@@ -120,11 +141,15 @@ public sealed class OutputSink : IWaveProvider, IDisposable
             if (!_primed && _ring.Count >= _primeSamples) _primed = true;
             if (_primed)
             {
-                got = _ring.Read(_tmp, 0, want);
+                // A fila está em 48 kHz; se o dispositivo usa outra taxa, a razão nominal converte.
+                // Toda saída é tratada igual: cada uma segue o próprio relógio e mantém a fila perto do alvo.
+                got = _rs.Produce(_ring, _tmp, frames, TargetSamples / 2.0,
+                    _format.SampleRate, AudioEngine.Rate / (double)_format.SampleRate);
                 if (got < want)
                 {
                     Interlocked.Increment(ref Underruns);
                     _primed = false;
+                    _rs.Reset();
                 }
             }
         }
@@ -194,6 +219,7 @@ public sealed class AudioEngine : IDisposable
     private MicCapture _mic;
     private string _micName = "";
     private bool _micPrimed;
+    private readonly Resampler _micRs = new();
     private readonly float[] _micBlock = new float[BlockFrames * 2];
     private readonly float[] _liveBlock = new float[BlockFrames * 2];
     private readonly NoiseSuppressor _noise = new();
@@ -404,27 +430,52 @@ public sealed class AudioEngine : IDisposable
         for (int c = 0; c < chanBlock.Length; c++) chanBlock[c] = new float[BlockFrames * 2];
         var outBlock = new float[BlockFrames * 2];
 
+        using var timer = new HighResTimer();
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        const double BlockMs = BlockFrames * 1000.0 / Rate;   // 10 ms
+        double next = 0;
+        bool started = false;
+
         while (_running)
         {
             var fone = _fone;
             var caixas = _caixas;
-            if (fone == null) { Thread.Sleep(5); continue; }
+            if (fone == null) { started = false; Thread.Sleep(5); continue; }
 
-            bool needFone = fone.Fill < fone.TargetSamples;
-            bool needCaixas = caixas != null && caixas.Fill < caixas.TargetSamples;
-            if (!needFone && !needCaixas)
+            // Relógio próprio do mixer: um bloco de 10 ms a cada 10 ms, em agenda absoluta (sem acumular
+            // erro). Nenhuma saída manda no ritmo: Saída 1, Saída 2 e Live recebem o mesmo fluxo, e cada
+            // uma se ajusta sozinha ao relógio do seu dispositivo mantendo ~30 ms de fila.
+            if (!started)
             {
-                Thread.Sleep(2);
+                // Partida: enche até o alvo de uma vez, para o som sair sem esperar.
+                do { ProduceBlock(fone, caixas, appBlock, chanBlock, outBlock); }
+                while (fone.Fill < fone.TargetSamples && _running);
+                clock.Restart();
+                next = BlockMs;
+                started = true;
                 continue;
             }
 
-            // Produz quantos blocos forem necessários para encher as filas até o alvo nesta iteração.
-            do
+            ProduceBlock(fone, caixas, appBlock, chanBlock, outBlock);
+
+            // Saída parada: não deixa a fila velha voltar como atraso depois.
+            int stallMax = fone.TargetSamples * 4;
+            fone.TrimIfStalled(stallMax);
+            caixas?.TrimIfStalled(stallMax);
+
+            double now = clock.Elapsed.TotalMilliseconds;
+            double wait = next - now;
+            if (wait < -50)
             {
-                ProduceBlock(fone, caixas, appBlock, chanBlock, outBlock);
-                needFone = fone.Fill < fone.TargetSamples;
-                needCaixas = caixas != null && caixas.Fill < caixas.TargetSamples;
-            } while ((needFone || needCaixas) && _running);
+                // Ficou muito para trás (suspensão do PC, travada longa): recomeça a agenda, sem rajada.
+                clock.Restart();
+                next = BlockMs;
+            }
+            else
+            {
+                next += BlockMs;
+                if (wait > 0) timer.Wait(wait);
+            }
         }
     }
 
@@ -438,6 +489,7 @@ public sealed class AudioEngine : IDisposable
             if (app.ResetRequested)
             {
                 app.Ring.Clear();
+                app.Rs.Reset();
                 app.Primed = false;
                 app.ResetRequested = false;
             }
@@ -452,16 +504,20 @@ public sealed class AudioEngine : IDisposable
                     continue;
                 }
                 app.Primed = true;
+                app.Rs.Reset();
             }
+            // Rede de segurança contra uma rajada anormal: o controle de velocidade cuida da deriva normal.
             if (app.Ring.Count > AppMaxSamples)
                 app.Ring.Discard(app.Ring.Count - TargetAppSamples);
 
-            int got = app.Ring.Read(appBlock, 0, appBlock.Length);
+            // A leitura acompanha o relógio da captura: a fila fica perto de 40 ms sem cortes nem repetições.
+            int got = app.Rs.Produce(app.Ring, appBlock, BlockFrames, AppPrimeSamples / 2.0, Rate);
             if (got < appBlock.Length)
             {
-                // Bloco incompleto: descarta (silêncio limpo) e rearma a pré-carga.
+                // Bloco incompleto (captura parou): silêncio limpo e rearma a pré-carga.
                 Interlocked.Increment(ref app.Starved);
                 app.Primed = false;
+                app.Rs.Reset();
                 app.Peak *= 0.8f;
                 continue;
             }
@@ -550,16 +606,23 @@ public sealed class AudioEngine : IDisposable
         var mic = _mic;
         if (mic == null) return;
         var ring = mic.Ring;
+        // Alvo da fila: os pacotes de captura chegam em rajadas e a fila oscila meio pacote para cada lado;
+        // sem folga ela chega a zero entre dois pacotes e um bloco inteiro sai em silêncio.
+        // Metade do pacote + 20 ms de folga (nunca menos que a pré-carga de 40 ms dos programas).
+        int needSamples = Math.Max(AppPrimeSamples, (mic.PacketFrames / 2 + Rate * 20 / 1000) * 2);
         if (!_micPrimed)
         {
-            if (ring.Count < PrimeSamples) return;
+            if (ring.Count < needSamples) return;
             _micPrimed = true;
+            _micRs.Reset();   // começa limpo, sem quadros de um microfone anterior
         }
         if (ring.Count > MaxAppSamples) ring.Discard(ring.Count - TargetAppSamples);
-        if (ring.Read(_micBlock, 0, _micBlock.Length) < _micBlock.Length)
+        // O microfone tem o seu próprio relógio: mesmo controle de velocidade, sem cortes.
+        if (_micRs.Produce(ring, _micBlock, BlockFrames, needSamples / 2.0, Rate) < _micBlock.Length)
         {
             Array.Clear(_micBlock, 0, _micBlock.Length);
             _micPrimed = false;
+            _micRs.Reset();
         }
     }
 

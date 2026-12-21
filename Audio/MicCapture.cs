@@ -16,7 +16,7 @@ public sealed class MicCapture : IDisposable
 
     private readonly MMDeviceEnumerator _enumerator;
     private readonly MMDevice _device;
-    private readonly WasapiCapture _capture;
+    private WasapiCapture _capture;
     private float[] _tmp = Array.Empty<float>();
 
     public MicCapture(string deviceName)
@@ -25,7 +25,10 @@ public sealed class MicCapture : IDisposable
         _device = _enumerator.EnumerateAudioEndPoints(DataFlow.Capture, DeviceState.Active)
             .FirstOrDefault(d => d.FriendlyName == deviceName)
             ?? throw new InvalidOperationException($"Microfone '{deviceName}' não encontrado.");
-        _capture = new WasapiCapture(_device);
+        // Por eventos, com buffer de 20 ms: os pacotes chegam a cada 10-20 ms. O padrão do NAudio (leitura por
+        // sondagem a cada ~50 ms) entregava pacotes de ~62 ms; com a fila curta o microfone ficava sem dado
+        // entre dois pacotes e um bloco de 10 ms saía em silêncio (estalo) dezenas de vezes por minuto.
+        _capture = CreateCapture(_device, eventSync: true);
 
         var fmt = _capture.WaveFormat;
         bool supported = fmt.Encoding == WaveFormatEncoding.IeeeFloat ? fmt.BitsPerSample == 32
@@ -44,11 +47,32 @@ public sealed class MicCapture : IDisposable
         Name = _device.FriendlyName;
         Ring = new RingBuffer(AudioEngine.Rate * 2 * 2);
         _capture.DataAvailable += OnData;
-        _capture.StartRecording();
+        try
+        {
+            _capture.StartRecording();
+        }
+        catch
+        {
+            // O dispositivo não aceitou o modo por eventos: volta ao modo por sondagem. O mixer se adapta
+            // ao tamanho real dos pacotes (PacketFrames) com uma fila maior.
+            _capture.DataAvailable -= OnData;
+            _capture.Dispose();
+            _capture = CreateCapture(_device, eventSync: false);
+            _capture.DataAvailable += OnData;
+            _capture.StartRecording();
+        }
     }
+
+    private static WasapiCapture CreateCapture(MMDevice device, bool eventSync) =>
+        eventSync ? new WasapiCapture(device, true, 20) : new WasapiCapture(device);
 
     public string Name { get; }
     public RingBuffer Ring { get; }
+
+    private int _packetFrames = 480;
+
+    /// <summary>Tamanho típico (quadros) dos pacotes de captura recentes. O mixer usa para dimensionar a fila.</summary>
+    public int PacketFrames => Volatile.Read(ref _packetFrames);
 
     private void OnData(object sender, WaveInEventArgs e)
     {
@@ -58,6 +82,10 @@ public sealed class MicCapture : IDisposable
         bool isFloat = fmt.Encoding == WaveFormatEncoding.IeeeFloat;
         int frames = e.BytesRecorded / (bps * ch);
         if (frames == 0) return;
+
+        // Sobe na hora com um pacote maior e desce devagar: acompanha o tamanho dos pacotes do dispositivo.
+        int pf = _packetFrames;
+        _packetFrames = frames >= pf ? frames : (int)(pf * 0.98 + frames * 0.02);
 
         if (_tmp.Length < frames * 2) _tmp = new float[frames * 2];
         for (int f = 0; f < frames; f++)

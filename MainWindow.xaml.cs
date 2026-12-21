@@ -103,6 +103,7 @@ public partial class MainWindow : Window
             _tray.Dispose();
             foreach (var row in _rows) row.Stop(_engine);
             _engine.Stop();
+            _defaultWatcher?.Dispose();
             // Ordem: restaurar o padrão antes de desconectar, para o Windows não escolher outro dispositivo.
             DefaultOutput.Restore();
             UsbIpServer.DetachAll();
@@ -259,6 +260,67 @@ public partial class MainWindow : Window
         }
     }
 
+    // O Windows avisa quando o padrão ou a lista de dispositivos muda: não há consulta periódica.
+    private DefaultWatcher _defaultWatcher;
+
+    private void StartDefaultWatcher()
+    {
+        if (_defaultWatcher != null) return;
+        _defaultWatcher = new DefaultWatcher();
+        _defaultWatcher.Changed += () => Dispatcher.BeginInvoke(new Action(UpdateDefaultBanner));
+    }
+
+    /// <summary>Mostra o aviso quando o Windows trocou o padrão com o mixer ligado; some quando volta ao normal.</summary>
+    // A consulta aos dispositivos do Windows é lenta: roda fora da janela para não travar a interface.
+    private bool _checkingDefault;
+
+    private async void UpdateDefaultBanner()
+    {
+        if (!_engine.IsRunning)
+        {
+            DefaultBanner.Visibility = Visibility.Collapsed;
+            return;
+        }
+        if (_checkingDefault) return;
+        _checkingDefault = true;
+        try
+        {
+            var r = await System.Threading.Tasks.Task.Run(() =>
+            {
+                bool precisa = DefaultOutput.NeedsFix(out string saida, out string entrada);
+                return (precisa, saida, entrada);
+            });
+            if (!_engine.IsRunning || !r.precisa)
+            {
+                DefaultBanner.Visibility = Visibility.Collapsed;
+                return;
+            }
+            DefaultBannerText.Text = Loc.T("default_notice", r.saida, r.entrada);
+            DefaultBanner.Visibility = Visibility.Visible;
+        }
+        catch (Exception)
+        {
+            // Falha na consulta do padrão não deve afetar o mixer; tenta de novo no próximo ciclo.
+        }
+        finally
+        {
+            _checkingDefault = false;
+        }
+    }
+
+    private void DefaultFix_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            DefaultOutput.Fix();
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = Loc.T("error_generic", ex.Message);
+        }
+        UpdateDefaultBanner();
+    }
+
     /// <summary>Liga o mixer com as saídas escolhidas. Não há botão: roda ao abrir o app e fecha junto com ele.</summary>
     private void StartMixer()
     {
@@ -273,11 +335,13 @@ public partial class MainWindow : Window
                 return;
             }
             if (caixas == Off) caixas = "";
-            UsbIpServer.EnsureRunning();
-            UsbIpServer.AttachAll();
+            bool freshServer = UsbIpServer.EnsureRunning();
+            UsbIpServer.AttachAll(freshServer);
             _engine.Start(fone, caixas ?? "");
             DefaultOutput.SwitchToJogo(out string msg);
             StatusText.Text = msg;
+            StartDefaultWatcher();
+            UpdateDefaultBanner();
             // Programas já visíveis entram no canal Jogo ao iniciar.
             foreach (var row in _rows) row.Start(_engine);
         }
