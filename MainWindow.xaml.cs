@@ -30,6 +30,7 @@ public partial class MainWindow : Window
     private int _saveTick;
     private int _scanTick;
     private readonly Dictionary<string, DateTime> _lastSeen = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, int> _lastDevice = new(StringComparer.OrdinalIgnoreCase);   // última saída ZL vista por programa
     // Canal de cada programa, lembrado pelo nome: o app volta para o canal escolhido da próxima vez que tocar som.
     private readonly Dictionary<string, int> _appChannels = new(StringComparer.OrdinalIgnoreCase);
     // Programas adicionados pela janela Apps: entram no canal ao abrir, mesmo sem som.
@@ -384,10 +385,28 @@ public partial class MainWindow : Window
             foreach (var kv in playing)
             {
                 _lastSeen[kv.Key] = now;
+
+                // Saída escolhida no próprio programa (ex.: "ZL Mixer - Auxiliar" no Reaper): o programa vai para esse
+                // canal quando é novo no mixer ou quando ele troca de saída. Se você arrastou o programa para outro
+                // canal e ele continua na mesma saída, a sua escolha vale.
+                int followChannel = -1;
+                if (AudioEngine.DeviceChannel.TryGetValue(kv.Key, out int seen))
+                {
+                    bool had = _lastDevice.TryGetValue(kv.Key, out int prev);
+                    _lastDevice[kv.Key] = seen;
+                    if (had ? prev != seen : !_appChannels.ContainsKey(kv.Key)) followChannel = seen;
+                }
+
                 var existing = _rows.FirstOrDefault(r => r.Name.Equals(kv.Key, StringComparison.OrdinalIgnoreCase));
+                if (followChannel >= 0 && existing != null && existing.ChannelIndex != followChannel)
+                {
+                    existing.ChannelIndex = followChannel;
+                    _appChannels[kv.Key] = followChannel;
+                }
                 if (existing == null)
                 {
-                    AddRow(kv.Key, kv.Value, _appChannels.TryGetValue(kv.Key, out int c) ? c : 0);
+                    int ch = followChannel >= 0 ? followChannel : (_appChannels.TryGetValue(kv.Key, out int c) ? c : 0);
+                    AddRow(kv.Key, kv.Value, ch);
                 }
                 else if (existing.Pid != kv.Value && !IsAlive(existing.Pid))
                 {

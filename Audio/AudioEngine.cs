@@ -654,12 +654,48 @@ public sealed class AudioEngine : IDisposable
     /// <summary>PID real da sessão que está tocando, por programa (pode ser um processo filho, ex.: áudio do WebView2).</summary>
     public static readonly ConcurrentDictionary<string, int> SessionPid = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Lista programas com sessão de áudio na saída padrão, sem o próprio ZL Mixer.</summary>
+    /// <summary>Canal ZL (0..3) da saída em que cada programa tocou por último. Vem da saída escolhida no próprio programa.</summary>
+    public static readonly ConcurrentDictionary<string, int> DeviceChannel = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Canal (0 Jogo, 1 Chat, 2 Mídia, 3 Auxiliar) de uma saída "ZL Mixer - ...", ou -1 se não for uma delas.</summary>
+    private static int ZlChannelOf(string friendlyName)
+    {
+        const string key = "ZL Mixer - ";
+        int i = friendlyName.LastIndexOf(key, StringComparison.OrdinalIgnoreCase);
+        if (i < 0) return -1;
+        string s = friendlyName.Substring(i + key.Length).TrimEnd(')', ' ');
+        if (s.Equals("Jogo", StringComparison.OrdinalIgnoreCase)) return 0;
+        if (s.Equals("Chat", StringComparison.OrdinalIgnoreCase)) return 1;
+        if (s.StartsWith("M", StringComparison.OrdinalIgnoreCase)) return 2;   // Mídia (acento varia na codificação)
+        if (s.Equals("Auxiliar", StringComparison.OrdinalIgnoreCase)) return 3;
+        return -1;
+    }
+
+    /// <summary>
+    /// Lista programas com sessão de áudio tocando na saída padrão e nas quatro saídas ZL (Jogo, Chat, Mídia e
+    /// Auxiliar), sem o próprio ZL Mixer. Anota em DeviceChannel a saída ZL em que cada programa está tocando.
+    /// </summary>
     public static Dictionary<string, int> ListAudioApps()
     {
         var result = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         using var en = new MMDeviceEnumerator();
-        using var dev = en.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
+        string defaultId;
+        using (var d0 = en.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia)) defaultId = d0.ID;
+
+        foreach (var dev in en.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active))
+        {
+            using (dev)
+            {
+                int zl = ZlChannelOf(dev.FriendlyName);
+                if (zl < 0 && dev.ID != defaultId) continue;
+                try { ScanSessions(dev, zl, result); } catch { /* saída que falhou: tenta de novo no próximo ciclo */ }
+            }
+        }
+        return result;
+    }
+
+    private static void ScanSessions(MMDevice dev, int zlChannel, Dictionary<string, int> result)
+    {
         dev.AudioSessionManager.RefreshSessions();
 
         var sessions = dev.AudioSessionManager.Sessions;
@@ -688,11 +724,11 @@ public sealed class AudioEngine : IDisposable
             // Só conta o programa que está tocando som agora (sessão ativa com pico acima de zero).
             if (!IsPlaying(sessions[i])) continue;
             SessionPid[name] = sessionPid;
+            if (zlChannel >= 0) DeviceChannel[name] = zlChannel;
 
             if (!result.TryGetValue(name, out int existing) || pid < existing)
                 result[name] = pid;
         }
-        return result;
     }
 
     private static bool IsPlaying(AudioSessionControl session)

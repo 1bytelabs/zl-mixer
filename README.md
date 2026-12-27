@@ -11,6 +11,7 @@ Gratuito e de código aberto, licença MIT.
 - **Adicionar programas abertos:** em cada canal, o botão **+ Adicionar** lista os programas abertos, mesmo que estejam em silêncio. O programa escolhido fica vinculado a esse canal e volta a ele sempre que for aberto de novo, inclusive depois de reiniciar o computador.
 - **Remover do canal:** o botão ✕ tira o programa do canal. Ele deixa de ser lembrado e, quando tocar som de novo, volta a ser detectado normalmente.
 - **Arrastar entre canais:** arraste o programa de um canal para outro, ou da janela Apps para um canal. O destino vira o canal dele.
+- **Saída escolhida no programa:** se o programa tem a opção de dispositivo de saída, escolher "ZL Mixer - Chat", "ZL Mixer - Mídia" ou "ZL Mixer - Auxiliar" nele coloca o programa no canal correspondente. Se você arrastar o programa para outro canal, a sua escolha vale enquanto ele continuar na mesma saída.
 - **Apps que usam WebView2:** programas feitos com WebView2 (como o ZL Cut) aparecem com o próprio nome e ícone, e não como `msedgewebview2`.
 - **Saídas:** duas saídas físicas (Saída 1 e Saída 2), com troca de dispositivo sem reiniciar o mixer, e saída de Live para transmissão.
 - **Equalizador de 5 bandas** por canal, com predefinições salvas e predefinições de microfone prontas.
@@ -26,7 +27,7 @@ Gratuito e de código aberto, licença MIT.
 
 ## Instalação
 
-1. Baixe o `ZLMixer-Setup-0.1.5.exe` na página de [Releases](https://github.com/1bytelabs/zl-mixer/releases/latest).
+1. Baixe o `ZLMixer-Setup-0.1.7.exe` na página de [Releases](https://github.com/1bytelabs/zl-mixer/releases/latest).
 2. Execute o instalador e siga as telas. Ele instala o programa e o driver usbip-win2.
 3. Abra o ZL Mixer pelo atalho ou pelo menu Iniciar.
 
