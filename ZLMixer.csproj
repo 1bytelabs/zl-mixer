@@ -13,7 +13,7 @@
     <PlatformTarget>x64</PlatformTarget>
     <AssemblyName>ZLMixer</AssemblyName>
     <RootNamespace>ZLMixer</RootNamespace>
-    <Version>0.1.7</Version>
+    <Version>0.1.9</Version>
     <!-- Áudio em tempo real: sem coleta de lixo em segundo plano e sem a fase instrumentada do JIT,
          que atrasam o código quente (misturador, conversão de taxa) logo depois de iniciar. -->
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>

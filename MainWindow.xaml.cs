@@ -228,10 +228,23 @@ public partial class MainWindow : Window
     private void OnTick(object sender, EventArgs e)
     {
         // Procura programas com som a cada ~1 s.
-        if (++_scanTick >= 25)
+        if (++_scanTick >= 25 && !_scanning)
         {
             _scanTick = 0;
-            ScanApps();
+            // A consulta ao Windows roda fora da janela (a primeira leva ~1 s); só aplicar o resultado fica aqui.
+            _scanning = true;
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                try { return AudioEngine.ListAudioApps(); }
+                catch { return null; }
+            }).ContinueWith(t =>
+            {
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    try { if (t.Result != null) ScanApps(t.Result); }
+                    finally { _scanning = false; }
+                }));
+            });
         }
         // Salva a cada ~2 s, só quando algo mudou: sobrevive a fechar pela bandeja, desligar ou travar.
         if (++_saveTick >= 50)
@@ -376,12 +389,14 @@ public partial class MainWindow : Window
     /// Automático, a cada ~2 s: programa com som novo entra no canal lembrado (Jogo, se for a primeira vez).
     /// Se o programa foi fechado e abriu de novo (PID novo), a linha é refeita no mesmo canal.
     /// </summary>
-    private void ScanApps()
+    private bool _scanning;
+
+    private void ScanApps(Dictionary<string, int> playing = null)
     {
         try
         {
             var now = DateTime.UtcNow;
-            var playing = AudioEngine.ListAudioApps(); // só programas com som agora
+            playing ??= AudioEngine.ListAudioApps(); // só programas com som agora
             foreach (var kv in playing)
             {
                 _lastSeen[kv.Key] = now;
@@ -530,7 +545,8 @@ public partial class MainWindow : Window
         {
             var sc = s.Channels[i];
             var ch = _engine.Channels[i];
-            if (sc.Gain.Length == 3)
+            // Faders salvos na escala antiga (100% = ganho 1,0): começam de novo no 100% novo, uma única vez.
+            if (sc.Gain.Length == 3 && s.GainScale >= 2)
             {
                 ch.GainFone = sc.Gain[0];
                 ch.GainCaixas = sc.Gain[1];
@@ -634,6 +650,7 @@ public partial class MainWindow : Window
             Caixas = CaixasCombo.SelectedItem as string ?? "",
             Mic = MicCombo.SelectedItem as string ?? "",
             MasterOut = new[] { _engine.MasterFone, _engine.MasterCaixas, _engine.MasterLive },
+            GainScale = 2,
             MicNoiseOn = _engine.MicNoiseOn,
             MicNoiseAmount = _engine.MicNoiseAmount,
             Channels = channels,
@@ -872,10 +889,10 @@ public sealed class RouteCell : INotifyPropertyChanged
 
     public double Gain
     {
-        get => (_route switch { 0 => _ch.GainFone, 1 => _ch.GainCaixas, _ => _ch.GainLive }) * 100.0;
+        get => (_route switch { 0 => _ch.GainFone, 1 => _ch.GainCaixas, _ => _ch.GainLive }) / MixChannel.GainRef * 100.0;
         set
         {
-            float v = (float)(value / 100.0);
+            float v = (float)(value / 100.0 * MixChannel.GainRef);
             switch (_route)
             {
                 case 0: _ch.GainFone = v; break;

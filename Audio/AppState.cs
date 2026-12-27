@@ -19,7 +19,7 @@ public sealed class SavedEq
 /// <summary>Ganhos, envios e EQ de um canal. Ordem das rotas: Fone, Caixas, Live.</summary>
 public sealed class SavedChannel
 {
-    public float[] Gain { get; set; } = { 1f, 1f, 1f };
+    public float[] Gain { get; set; } = { MixChannel.GainRef, MixChannel.GainRef, MixChannel.GainRef };
     public bool[] Send { get; set; } = { true, true, false };
     public SavedEq Eq { get; set; }
 }
@@ -46,6 +46,8 @@ public sealed class SavedState
     /// <summary>Canais 0..3 (Jogo, Chat, Mídia, Auxiliar) e o Microfone por último.</summary>
     public List<SavedChannel> Channels { get; set; } = new();
     public List<SavedApp> Apps { get; set; } = new();
+    /// <summary>Escala dos faders: 2 = o 100% do fader é o ganho 1,5 (a partir da 0.1.8). Arquivos antigos não têm o campo.</summary>
+    public int GainScale { get; set; }
     public bool MicNoiseOn { get; set; }
     public float MicNoiseAmount { get; set; } = 1f;
 }

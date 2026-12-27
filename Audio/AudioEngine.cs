@@ -18,9 +18,11 @@ public sealed class MixChannel
     public MixChannel(string name) { Name = name; }
 
     public string Name { get; }
-    public volatile float GainFone = 1f;
-    public volatile float GainCaixas = 1f;
-    public volatile float GainLive = 1f;
+    /// <summary>Ganho que vale 100% no fader do canal. O que antes aparecia como 150% é o novo 100%.</summary>
+    public const float GainRef = 1.5f;
+    public volatile float GainFone = GainRef;
+    public volatile float GainCaixas = GainRef;
+    public volatile float GainLive = GainRef;
     public volatile bool SendFone = true;
     public volatile bool SendCaixas = true;
     public volatile bool SendLive;
@@ -654,6 +656,9 @@ public sealed class AudioEngine : IDisposable
     /// <summary>PID real da sessão que está tocando, por programa (pode ser um processo filho, ex.: áudio do WebView2).</summary>
     public static readonly ConcurrentDictionary<string, int> SessionPid = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Canal ZL (0..3, ou -1) de cada saída do Windows, por ID. O nome só é lido na primeira vez.</summary>
+    private static readonly ConcurrentDictionary<string, int> ZlByDeviceId = new();
+
     /// <summary>Canal ZL (0..3) da saída em que cada programa tocou por último. Vem da saída escolhida no próprio programa.</summary>
     public static readonly ConcurrentDictionary<string, int> DeviceChannel = new(StringComparer.OrdinalIgnoreCase);
 
@@ -686,8 +691,10 @@ public sealed class AudioEngine : IDisposable
         {
             using (dev)
             {
-                int zl = ZlChannelOf(dev.FriendlyName);
-                if (zl < 0 && dev.ID != defaultId) continue;
+                // Ler o nome de uma saída custa ~90 ms no Windows: lê uma vez por dispositivo e guarda.
+                string id = dev.ID;
+                int zl = ZlByDeviceId.GetOrAdd(id, _ => ZlChannelOf(dev.FriendlyName));
+                if (zl < 0 && id != defaultId) continue;
                 try { ScanSessions(dev, zl, result); } catch { /* saída que falhou: tenta de novo no próximo ciclo */ }
             }
         }
