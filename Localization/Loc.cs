@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
@@ -114,6 +114,24 @@ public sealed class Loc : INotifyPropertyChanged
         ["about_by"] = new[] { "Desenvolvido por", "Developed by", "Desarrollado por" },
         ["btn_site"] = new[] { "Visitar site", "Visit website", "Visitar sitio" },
         ["btn_support"] = new[] { "Apoiar projeto", "Support project", "Apoyar proyecto" },
+        ["about_tagline"] = new[] { "Mixer de áudio leve, um volume por programa.", "Lightweight audio mixer, one volume per program.", "Mezclador de audio ligero, un volumen por programa." },
+        ["upd_title"] = new[] { "Atualizações", "Updates", "Actualizaciones" },
+        ["upd_using"] = new[] { "Você está usando a versão {0}.", "You are using version {0}.", "Estás usando la versión {0}." },
+        ["upd_btn"] = new[] { "Procurar atualização", "Check for updates", "Buscar actualización" },
+        ["upd_checking"] = new[] { "Procurando…", "Checking…", "Buscando…" },
+        ["upd_new"] = new[] { "Versão nova disponível: {0}", "New version available: {0}", "Nueva versión disponible: {0}" },
+        ["upd_download"] = new[] { "Atualizar agora", "Update now", "Actualizar ahora" },
+        ["upd_latest"] = new[] { "Você está na versão mais recente", "You are on the latest version", "Estás en la versión más reciente" },
+        ["upd_fail"] = new[] { "Não foi possível procurar agora", "Could not check right now", "No se pudo buscar ahora" },
+        ["upd_fail_sub"] = new[] { "Verifique a internet e tente de novo.", "Check your internet and try again.", "Revisa tu internet e inténtalo de nuevo." },
+        ["upd_auto"] = new[] { "Procurar ao abrir o programa", "Check when the program starts", "Buscar al abrir el programa" },
+        ["upd_auto_sub"] = new[] { "Só avisa; nada é instalado sem você mandar.", "It only notifies; nothing is installed unless you say so.", "Solo avisa; no se instala nada sin que lo pidas." },
+        ["tile_site"] = new[] { "Site", "Website", "Sitio" },
+        ["tile_support"] = new[] { "Apoiar o projeto", "Support the project", "Apoyar el proyecto" },
+        ["tile_support_sub"] = new[] { "Contribua pelo LivePix", "Contribute via LivePix", "Contribuye por LivePix" },
+        ["tile_lic"] = new[] { "Licenças", "Licenses", "Licencias" },
+        ["tile_lic_sub"] = new[] { "Componentes usados", "Components used", "Componentes usados" },
+        ["about_footer"] = new[] { "Um produto 1Byte Labs", "A 1Byte Labs product", "Un producto de 1Byte Labs" },
         ["about_deps"] = new[] { "Dependências e licenças", "Dependencies and licenses", "Dependencias y licencias" },
         ["preset_flat"] = new[] { "Padrão (flat)", "Default (flat)", "Predeterminado (plano)" },
         ["preset_name_title"] = new[] { "Novo preset", "New preset", "Nuevo preset" },

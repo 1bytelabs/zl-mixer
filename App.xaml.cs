@@ -1,6 +1,8 @@
+﻿using System;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows;
+using System.Windows.Interop;
 
 namespace ZLMixer;
 
@@ -11,6 +13,20 @@ public partial class App : Application
 
     [DllImport("winmm.dll")]
     private static extern uint timeEndPeriod(uint uPeriod);
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
+
+    // Barra de título escura em todas as janelas, como nos outros programas ZL (o tema do programa já é escuro).
+    private static void DarkTitleBar(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Window w) return;
+        IntPtr h = new WindowInteropHelper(w).Handle;
+        if (h == IntPtr.Zero) return;
+        int on = 1;
+        DwmSetWindowAttribute(h, 20, ref on, sizeof(int));   // Windows 10 2004 em diante e Windows 11
+        DwmSetWindowAttribute(h, 19, ref on, sizeof(int));   // Windows 10 antigo
+    }
 
     private const string InstanceName = "ZLMixer-SingleInstance";
     private const string ShowEventName = "ZLMixer-ShowWindow";
@@ -46,6 +62,7 @@ public partial class App : Application
             return;
         }
 
+        EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent, new RoutedEventHandler(DarkTitleBar));
         StartShowListener();
         base.OnStartup(e);
 

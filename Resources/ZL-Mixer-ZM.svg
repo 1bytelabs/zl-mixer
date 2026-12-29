@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 192 192" role="img" aria-labelledby="title">
+  <title id="title">ZL Mixer ZM</title>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#B44C14"/>
+      <stop offset="1" stop-color="#83320D"/>
+    </linearGradient>
+    <radialGradient id="light" cx="20%" cy="13%" r="78%">
+      <stop stop-color="#fff" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="192" height="192" rx="43" fill="url(#tile)"/>
+  <rect width="192" height="192" rx="43" fill="url(#light)"/>
+  <g fill="#fff" stroke="#fff" stroke-width="2.4" stroke-linejoin="round" transform="translate(30.5 0)">
+    <path d="M2 62 H51 Q53 62 53 64 V74 Q53 75 52 76 L18 116 H52 Q54 116 54 118 V128 Q54 130 52 130 H2 Q0 130 0 128 V118 Q0 117 1 116 L35 76 H2 Q0 76 0 74 V64 Q0 62 2 62 Z"/>
+    <path fill-rule="evenodd" d="M66 62 H81 L98.5 91 L116 62 H131 V130 H116 V87 L100 113 H97 L81 87 V130 H66 Z"/>
+  </g>
+</svg>

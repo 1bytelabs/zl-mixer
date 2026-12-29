@@ -1,11 +1,14 @@
 # ZL Mixer
 
+![ZL Mixer](assets/capa.png)
+
 Mixer de áudio para Windows com canais por programa, no estilo dos mixers de streaming. Cada programa (jogo, chat, mídia, navegador, editor de vídeo etc.) vai para um canal, e cada canal tem volume, envio para as saídas, equalizador e predefinições próprias.
 
 Gratuito e de código aberto, licença MIT.
 
 ## Recursos
 
+- **Procurar atualização:** pela aba **Sobre**, ou sozinho ao abrir o programa (dá para desligar). Só avisa; o botão **Atualizar agora** abre a página da última release.
 - **Canais por programa:** Jogo, Chat, Mídia, Auxiliar e Live, mais o Microfone.
 - **Programas detectados sozinhos:** quando um programa começa a tocar som, ele entra automaticamente no canal Jogo, ou no canal que você já escolheu para ele.
 - **Adicionar programas abertos:** em cada canal, o botão **+ Adicionar** lista os programas abertos, mesmo que estejam em silêncio. O programa escolhido fica vinculado a esse canal e volta a ele sempre que for aberto de novo, inclusive depois de reiniciar o computador.
@@ -27,7 +30,7 @@ Gratuito e de código aberto, licença MIT.
 
 ## Instalação
 
-1. Baixe o `ZLMixer-Setup-0.1.9.exe` na página de [Releases](https://github.com/1bytelabs/zl-mixer/releases/latest).
+1. Baixe o `ZLMixer-Setup-0.1.12.exe` na página de [Releases](https://github.com/1bytelabs/zl-mixer/releases/latest).
 2. Execute o instalador e siga as telas. Ele instala o programa e o driver usbip-win2.
 3. Abra o ZL Mixer pelo atalho ou pelo menu Iniciar.
 

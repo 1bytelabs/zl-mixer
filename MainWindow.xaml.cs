@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -77,6 +77,7 @@ public partial class MainWindow : Window
         menu.Items.Add(_exitItem);
         _tray.ContextMenuStrip = menu;
         _tray.DoubleClick += (_, _) => ShowFromTray();
+        _ = CheckUpdateOnStartAsync();
         // Minimizar esconde a janela na bandeja (o mixer continua ligado).
         StateChanged += (_, _) => { if (WindowState == WindowState.Minimized) Hide(); };
         // O X só esconde a janela: o app continua na bandeja. Sair de fato só pelo menu da bandeja.
@@ -787,6 +788,27 @@ public partial class MainWindow : Window
     private void About_Click(object sender, RoutedEventArgs e)
     {
         new AboutWindow { Owner = this }.ShowDialog();
+    }
+
+    // "Procurar ao abrir o programa" (ligado de início): uma busca em segundo plano, um pouco depois de abrir.
+    // Só avisa pela bandeja; clicar no aviso abre a tela Sobre, onde está o botão Baixar.
+    private async System.Threading.Tasks.Task CheckUpdateOnStartAsync()
+    {
+        try
+        {
+            if (!Updater.AutoCheck) return;
+            await System.Threading.Tasks.Task.Delay(8000);
+            if (_exiting) return;
+            var r = await Updater.CheckAsync();
+            if (r.State != UpdateState.Available) return;
+            _tray.BalloonTipClicked += (_, _) =>
+                new AboutWindow { WindowStartupLocation = WindowStartupLocation.CenterScreen }.ShowDialog();
+            _tray.ShowBalloonTip(10000, "ZL Mixer", Loc.T("upd_new", r.Version), WinForms.ToolTipIcon.Info);
+        }
+        catch
+        {
+            // Sem internet ou bandeja já encerrada: o aviso é só uma cortesia.
+        }
     }
 
     private void WindowsMixer_Click(object sender, RoutedEventArgs e)
