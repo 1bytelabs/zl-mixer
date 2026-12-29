@@ -1,4 +1,4 @@
-<Window x:Class="ZLMixer.MainWindow"
+﻿<Window x:Class="ZLMixer.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:ZLMixer"
@@ -130,6 +130,24 @@
                 <TextBlock FontSize="24" FontWeight="Black" VerticalAlignment="Center" Margin="0,0,0,0" FontFamily="Segoe UI Black">
                     <Run Text="ZL " Foreground="#F4F6FA"/><Run Text="Mixer" Foreground="#A98BF2"/>
                 </TextBlock>
+                <!-- Apoiar o projeto: link discreto ao lado do título, como nos outros programas ZL -->
+                <Button Click="Support_Click" Cursor="Hand" VerticalAlignment="Center" Margin="22,4,0,0"
+                        Foreground="#8C9AAB" Background="Transparent" BorderThickness="0" Padding="4,2" FocusVisualStyle="{x:Null}">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border Background="Transparent" Padding="{TemplateBinding Padding}">
+                                <TextBlock x:Name="Lbl" Foreground="{TemplateBinding Foreground}" FontSize="12.5">
+                                    <Run Text="♡  "/><Run Text="{loc:T tile_support}"/>
+                                </TextBlock>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Lbl" Property="Foreground" Value="#F0955A"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
             </StackPanel>
         </Grid>
 

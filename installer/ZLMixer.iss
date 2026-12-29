@@ -2,7 +2,7 @@
 ; Antes de compilar: rodar os dois "dotnet publish" para ..\publish e `python -I gerar-lateral.py <versão>` (gera side_pt.bmp).
 ; Compilar: ISCC.exe ZLMixer.iss
 #define Nome     "ZL Mixer"
-#define Versao   "0.1.12"
+#define Versao   "0.1.13"
 #define Exe      "ZLMixer.exe"
 #define Publish  "..\publish\ZLMixer"          ; pasta com o programa pronto
 #define Icone    "..\Resources\zlmixer.ico"    ; copiado da logo oficial ZM

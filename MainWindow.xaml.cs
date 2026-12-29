@@ -785,6 +785,18 @@ public partial class MainWindow : Window
         _engine.MicNoiseAmount = (float)(e.NewValue / 100.0);
     }
 
+    private void Support_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://livepix.gg/1bytelabs") { UseShellExecute = true });
+        }
+        catch
+        {
+            // Sem navegador disponível: nada a fazer.
+        }
+    }
+
     private void About_Click(object sender, RoutedEventArgs e)
     {
         new AboutWindow { Owner = this }.ShowDialog();
