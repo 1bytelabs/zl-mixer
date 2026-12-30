@@ -99,3 +99,7 @@ O instalador é gerado em `dist\`.
 ## Licença
 
 Distribuído sob a [licença MIT](LICENSE).
+
+## Nome e logo
+
+O nome "ZL Mixer", a logo ZM e a marca 1Byte Labs pertencem à 1Byte Labs e **não fazem parte da licença MIT**. O código pode ser usado, modificado e distribuído conforme a licença, mas uma versão modificada precisa usar outro nome e outra logo, sem dar a entender que é oficial. Compartilhar o instalador oficial, sem alterações, é permitido.
