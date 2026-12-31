@@ -1,12 +1,18 @@
-# ZL Mixer
+<div align="center">
 
-![ZL Mixer](assets/capa.png)
+<picture><source media="(max-width: 600px)" srcset="assets/readme/banner-m.svg"><img src="assets/readme/banner.svg" width="100%" alt="ZL MIXER — 1Byte Labs" /></picture>
 
 Mixer de áudio para Windows com canais por programa, no estilo dos mixers de streaming. Cada programa (jogo, chat, mídia, navegador, editor de vídeo etc.) vai para um canal, e cada canal tem volume, envio para as saídas, equalizador e predefinições próprias.
 
 Gratuito e de código aberto, licença MIT.
 
-## Recursos
+<a href="https://github.com/1bytelabs/zl-mixer/releases/latest"><img src="assets/readme/baixar.svg" width="200" alt="Baixar o instalador" /></a>
+<a href="https://livepix.gg/1bytelabs"><img src="assets/readme/apoiar.svg" width="200" alt="Apoiar o projeto" /></a>
+<a href="https://1bytelabs.com.br"><img src="assets/readme/site.svg" width="200" alt="1bytelabs.com.br" /></a>
+
+<picture><source media="(max-width: 600px)" srcset="assets/readme/t-recursos-m.svg"><img src="assets/readme/t-recursos.svg" width="100%" alt="Recursos" /></picture>
+
+</div>
 
 - **Procurar atualização:** pela aba **Sobre**, ou sozinho ao abrir o programa (dá para desligar). Só avisa; o botão **Atualizar agora** abre a página da última release.
 - **Canais por programa:** Jogo, Chat, Mídia, Auxiliar e Live, mais o Microfone.
@@ -22,6 +28,18 @@ Gratuito e de código aberto, licença MIT.
 - **Reiniciar mixer:** botão na janela principal que recria o motor de áudio sem fechar o programa.
 - **Inicialização com o Windows** (opcional) e ícone na bandeja do sistema.
 - **Idiomas:** português, inglês e espanhol.
+
+<div align="center">
+
+<picture><source media="(max-width: 600px)" srcset="assets/readme/t-telas-m.svg"><img src="assets/readme/t-telas.svg" width="100%" alt="Telas" /></picture>
+
+<img src="assets/captura-mixer.png" width="100%" alt="Painel de canais: cada programa vai para um canal, com volume, envio e medidor para as saídas." />
+
+<sub>Painel de canais: cada programa vai para um canal, com volume, envio e medidor para as saídas.</sub>
+
+<picture><source media="(max-width: 600px)" srcset="assets/readme/t-mais-m.svg"><img src="assets/readme/t-mais.svg" width="100%" alt="Mais informações" /></picture>
+
+</div>
 
 ## Requisitos
 
@@ -78,13 +96,13 @@ Use **Configurações > Aplicativos** do Windows, ou o atalho de desinstalação
 Você precisa do [.NET 8 SDK](https://dotnet.microsoft.com/download) e, para gerar o instalador, do [Inno Setup 6](https://jrsoftware.org/isinfo.php).
 
 ```powershell
-dotnet publish ZLMixer.csproj -c Release -r win-x64 --self-contained true -o "publish\ZLMixer"
+dotnet publish src\ZLMixer.csproj -c Release -r win-x64 --self-contained true -o "src\publish\ZLMixer"
 ```
 
 Depois, compile o instalador:
 
 ```powershell
-& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "installer\ZLMixer.iss"
+& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "src\installer\ZLMixer.iss"
 ```
 
 O instalador é gerado em `dist\`.
@@ -92,7 +110,7 @@ O instalador é gerado em `dist\`.
 ## Dependências e licenças
 
 - [NAudio](https://github.com/naudio/NAudio) (NAudio.Wasapi 2.2.1): licença MIT.
-- [RNNoise](https://gitlab.xiph.org/xiph/rnnoise) (`Resources\rnnoise.dll`): licença BSD de 3 cláusulas.
+- [RNNoise](https://gitlab.xiph.org/xiph/rnnoise) (`src\Resources\rnnoise.dll`): licença BSD de 3 cláusulas.
 - [usbip-win2](https://github.com/vadimgrn/usbip-win2) (driver instalado pelo instalador): conforme o projeto original.
 - [Inno Setup](https://jrsoftware.org/isinfo.php) (usado para gerar o instalador): licença própria do projeto.
 
