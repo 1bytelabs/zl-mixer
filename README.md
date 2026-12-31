@@ -12,24 +12,26 @@ Gratuito e de código aberto, licença MIT.
 
 <picture><source media="(max-width: 600px)" srcset="assets/readme/t-recursos-m.svg"><img src="assets/readme/t-recursos.svg" width="100%" alt="Recursos" /></picture>
 
-</div>
+<p><img src="assets/readme/r1.svg" width="300" alt="Procurar atualização: pela aba Sobre, ou sozinho ao abrir o programa (dá para desligar). Só avisa; o botão Atualizar agora abre a página da última release." />
+<img src="assets/readme/r2.svg" width="300" alt="Canais por programa: Jogo, Chat, Mídia, Auxiliar e Live, mais o Microfone." /></p>
 
-- **Procurar atualização:** pela aba **Sobre**, ou sozinho ao abrir o programa (dá para desligar). Só avisa; o botão **Atualizar agora** abre a página da última release.
-- **Canais por programa:** Jogo, Chat, Mídia, Auxiliar e Live, mais o Microfone.
-- **Programas detectados sozinhos:** quando um programa começa a tocar som, ele entra automaticamente no canal Jogo, ou no canal que você já escolheu para ele.
-- **Adicionar programas abertos:** em cada canal, o botão **+ Adicionar** lista os programas abertos, mesmo que estejam em silêncio. O programa escolhido fica vinculado a esse canal e volta a ele sempre que for aberto de novo, inclusive depois de reiniciar o computador.
-- **Remover do canal:** o botão ✕ tira o programa do canal. Ele deixa de ser lembrado e, quando tocar som de novo, volta a ser detectado normalmente.
-- **Arrastar entre canais:** arraste o programa de um canal para outro, ou da janela Apps para um canal. O destino vira o canal dele.
-- **Saída escolhida no programa:** se o programa tem a opção de dispositivo de saída, escolher "ZL Mixer - Chat", "ZL Mixer - Mídia" ou "ZL Mixer - Auxiliar" nele coloca o programa no canal correspondente. Se você arrastar o programa para outro canal, a sua escolha vale enquanto ele continuar na mesma saída.
-- **Apps que usam WebView2:** programas feitos com WebView2 (como o ZL Cut) aparecem com o próprio nome e ícone, e não como `msedgewebview2`.
-- **Saídas:** duas saídas físicas (Saída 1 e Saída 2), com troca de dispositivo sem reiniciar o mixer, e saída de Live para transmissão.
-- **Equalizador de 5 bandas** por canal, com predefinições salvas e predefinições de microfone prontas.
-- **Redução de ruído com IA (RNNoise)** no microfone, com intensidade ajustável.
-- **Reiniciar mixer:** botão na janela principal que recria o motor de áudio sem fechar o programa.
-- **Inicialização com o Windows** (opcional) e ícone na bandeja do sistema.
-- **Idiomas:** português, inglês e espanhol.
+<p><img src="assets/readme/r3.svg" width="300" alt="Programas detectados sozinhos: quando um programa começa a tocar som, ele entra automaticamente no canal Jogo, ou no canal que você já escolheu para ele." />
+<img src="assets/readme/r4.svg" width="300" alt="Adicionar programas abertos: em cada canal, o botão + Adicionar lista os programas abertos, mesmo que estejam em silêncio. O programa escolhido fica vinculado a esse canal e volta a ele sempre que for aberto de novo, inclusive depois de reiniciar o computador." /></p>
 
-<div align="center">
+<p><img src="assets/readme/r5.svg" width="300" alt="Remover do canal: o botão ✕ tira o programa do canal. Ele deixa de ser lembrado e, quando tocar som de novo, volta a ser detectado normalmente." />
+<img src="assets/readme/r6.svg" width="300" alt="Arrastar entre canais: arraste o programa de um canal para outro, ou da janela Apps para um canal. O destino vira o canal dele." /></p>
+
+<p><img src="assets/readme/r7.svg" width="300" alt="Saída escolhida no programa: se o programa tem a opção de dispositivo de saída, escolher &quot;ZL Mixer - Chat&quot;, &quot;ZL Mixer - Mídia&quot; ou &quot;ZL Mixer - Auxiliar&quot; nele coloca o programa no canal correspondente. Se você arrastar o programa para outro canal, a sua escolha vale enquanto ele continuar na mesma saída." />
+<img src="assets/readme/r8.svg" width="300" alt="Apps que usam WebView2: programas feitos com WebView2 (como o ZL Cut) aparecem com o próprio nome e ícone, e não como msedgewebview2." /></p>
+
+<p><img src="assets/readme/r9.svg" width="300" alt="Saídas: duas saídas físicas (Saída 1 e Saída 2), com troca de dispositivo sem reiniciar o mixer, e saída de Live para transmissão." />
+<img src="assets/readme/r10.svg" width="300" alt="Equalizador de 5 bandas por canal, com predefinições salvas e predefinições de microfone prontas." /></p>
+
+<p><img src="assets/readme/r11.svg" width="300" alt="Redução de ruído com IA (RNNoise) no microfone, com intensidade ajustável." />
+<img src="assets/readme/r12.svg" width="300" alt="Reiniciar mixer: botão na janela principal que recria o motor de áudio sem fechar o programa." /></p>
+
+<p><img src="assets/readme/r13.svg" width="300" alt="Inicialização com o Windows (opcional) e ícone na bandeja do sistema." />
+<img src="assets/readme/r14.svg" width="300" alt="Idiomas: português, inglês e espanhol." /></p>
 
 <picture><source media="(max-width: 600px)" srcset="assets/readme/t-telas-m.svg"><img src="assets/readme/t-telas.svg" width="100%" alt="Telas" /></picture>
 
